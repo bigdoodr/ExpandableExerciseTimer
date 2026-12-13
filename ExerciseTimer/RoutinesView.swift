@@ -165,6 +165,7 @@ struct RoutinesView: View {
 
     private func deleteRoutines(at indexSet: IndexSet, from routines: [Routine]) {
         let toRemove = indexSet.map { routines[$0].id }
+        RoutineFeed.shared.noteDeleted(savedRoutines.filter { toRemove.contains($0.id) })
         savedRoutines.removeAll { toRemove.contains($0.id) }
     }
 

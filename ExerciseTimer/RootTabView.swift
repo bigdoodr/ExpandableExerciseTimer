@@ -130,6 +130,13 @@ struct RootTabView: View {
 #endif
 #endif
         }
+        .task {
+#if DEBUG
+            // Screenshot mode shows fixed data; don't reach the network.
+            if ScreenshotMode.isActive { return }
+#endif
+            await RoutineFeed.shared.refresh()
+        }
         .onChange(of: savedRoutines) { _, _ in
             persistRoutines()
         }
