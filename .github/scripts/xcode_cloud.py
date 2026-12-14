@@ -218,6 +218,26 @@ def cmd_start(asc, args):
         wait(asc, run['id'], number, args.timeout)
 
 
+def print_issues(asc, run_id):
+    """Prints each action's errors and warnings (file and line where Xcode Cloud gives one), so a
+    failed build can be read here without opening App Store Connect. Best effort."""
+    try:
+        for action in asc.get_all('/v1/ciBuildRuns/%s/actions' % run_id):
+            a = action['attributes']
+            print('Action %s (%s): %s' % (a.get('name'), a.get('actionType'), a.get('completionStatus')))
+            code, j = asc.call('GET', '/v1/ciBuildActions/%s/issues' % action['id'], {'limit': 200})
+            if code != 200:
+                continue
+            for issue in j.get('data', []):
+                i = issue['attributes']
+                where = i.get('fileSource') or {}
+                loc = '%s:%s ' % (where.get('path'), where.get('lineNumber')) if where.get('path') else ''
+                kind = 'error' if i.get('issueType') == 'ERROR' else 'warning'
+                print('::%s::%s%s %s' % (kind, loc, i.get('category') or '', i.get('message')), flush=True)
+    except SystemExit:
+        print('Could not read the build issues.')
+
+
 def wait(asc, run_id, number, timeout):
     deadline, last = time.time() + timeout * 60, None
     while True:
@@ -234,6 +254,7 @@ def wait(asc, run_id, number, timeout):
             print(done)
             summary(['', done + '.'])
             if status != 'SUCCEEDED':
+                print_issues(asc, run_id)
                 sys.exit('::error::Xcode Cloud build %s ended %s. Its logs are in App Store Connect > Xcode Cloud.' % (number, status))
             return
         if time.time() >= deadline:
