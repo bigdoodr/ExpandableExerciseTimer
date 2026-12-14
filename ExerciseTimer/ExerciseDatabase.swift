@@ -164,7 +164,9 @@ final class CustomExercises {
     }
 
     func remove(atOffsets offsets: IndexSet) {
-        names.remove(atOffsets: offsets)
+        for index in offsets.sorted(by: >) where names.indices.contains(index) {
+            names.remove(at: index)
+        }
         save()
     }
 

@@ -1,3 +1,4 @@
+import FitnessData
 import SwiftUI
 
 /// The Exercise Name field, with suggestions as you type: matches from the shared exercise file
