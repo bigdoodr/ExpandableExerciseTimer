@@ -1,5 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import FitnessData
 
 /// The Routines tab: preloaded routines, plus saved workouts and saved timers in their own
 /// sections. Loading a routine routes it (via `onLoad`) to the builder tab matching its kind.
