@@ -33,7 +33,7 @@ final class ExerciseVideos {
 
     private static let modeKey = "videoMode"
     /// Where the site serves `/resources/...` paths from.
-    static let siteURL = URL(string: "https://bigdoodr.github.io/")!
+    nonisolated static let siteURL = URL(string: "https://bigdoodr.github.io/")!
 
     var mode: VideoMode {
         didSet { AppDefaults.store.set(mode.rawValue, forKey: Self.modeKey) }
@@ -68,19 +68,19 @@ final class ExerciseVideos {
         playableURL(for: ExerciseDatabase.shared.entry(for: exercise))
     }
 
-    static func remoteURL(for path: String) -> URL? {
+    nonisolated static func remoteURL(for path: String) -> URL? {
         let trimmed = path.hasPrefix("/") ? String(path.dropFirst()) : path
         guard !trimmed.isEmpty else { return nil }
         return URL(string: trimmed, relativeTo: siteURL)?.absoluteURL
     }
 
-    static var cacheFolder: URL {
+    nonisolated static var cacheFolder: URL {
         FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("ExerciseVideos", isDirectory: true)
     }
 
     /// Videos are kept by their file name, so the same clip used by two exercises is stored once.
-    static func localURL(for path: String) -> URL {
+    nonisolated static func localURL(for path: String) -> URL {
         cacheFolder.appendingPathComponent((path as NSString).lastPathComponent)
     }
 
