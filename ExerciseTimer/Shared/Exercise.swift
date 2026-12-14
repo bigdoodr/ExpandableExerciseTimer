@@ -43,9 +43,13 @@ struct Exercise: Identifiable, Codable, Equatable {
     /// Scope of `groupTimeBudget`: re-armed every round, or shared once across the whole chain.
     /// Only meaningful when `groupTimeBudget != nil`.
     var groupTimeBudgetScope: TimeBudgetScope = .perRound
+    /// The exercise's id in the shared exercise file (fitness/v1/exercises.json), set when it was
+    /// picked from the suggestions or came from a routine that names it. Nil for custom exercises,
+    /// timers and anything saved before 3.1; the app then matches by name instead.
+    var catalogID: String? = nil
 
     enum CodingKeys: String, CodingKey {
-        case id, name, isTimeBased, sets, exerciseDuration, restDuration, targetReps, targetRepsMax, weight, weightUnit, notes, isSupersetContinuation, chainRepeatCount, groupTimeBudget, groupTimeBudgetScope
+        case id, name, isTimeBased, sets, exerciseDuration, restDuration, targetReps, targetRepsMax, weight, weightUnit, notes, isSupersetContinuation, chainRepeatCount, groupTimeBudget, groupTimeBudgetScope, catalogID
     }
 
     init() {}
@@ -67,6 +71,7 @@ struct Exercise: Identifiable, Codable, Equatable {
         chainRepeatCount = try container.decodeIfPresent(Int.self, forKey: .chainRepeatCount) ?? 1
         groupTimeBudget = try container.decodeIfPresent(TimeInterval.self, forKey: .groupTimeBudget)
         groupTimeBudgetScope = try container.decodeIfPresent(TimeBudgetScope.self, forKey: .groupTimeBudgetScope) ?? .perRound
+        catalogID = try container.decodeIfPresent(String.self, forKey: .catalogID)
     }
 
     /// A compact "weight · reps" summary for use in "Up Next" labels.

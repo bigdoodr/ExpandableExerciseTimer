@@ -224,8 +224,11 @@ final class SessionController: ObservableObject {
     }
 
     /// "Swap" — the equipment's taken, so do something similar instead. Only this session changes.
-    func swapExercise(at index: Int, toName name: String) {
-        engine.updateExercise(at: index) { $0.name = name }
+    func swapExercise(at index: Int, toName name: String, catalogID: String? = nil) {
+        engine.updateExercise(at: index) {
+            $0.name = name
+            $0.catalogID = catalogID
+        }
         afterChange(events: [], playCue: false)
     }
 

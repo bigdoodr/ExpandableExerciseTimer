@@ -207,8 +207,7 @@ struct ExerciseEntryView: View {
                         Text(kind.itemNameFieldLabel)
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
-                        TextField("Name", text: $exercise.name)
-                            .textFieldStyle(.roundedBorder)
+                        ExerciseNameField(kind: kind, name: $exercise.name, catalogID: $exercise.catalogID)
                     }
                     
                     VStack(alignment: .leading, spacing: 8) {

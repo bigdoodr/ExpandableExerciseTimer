@@ -1,7 +1,7 @@
 {
   "format": 1,
   "minFormat": 1,
-  "revision": "2026-12-13.1",
+  "revision": "2026-12-14.3",
   "about": "Routines for Bodyweight WorkoutRandomizer (bwwr) and ExpandableExerciseTimer (eet). Edit by hand, bump the routine's revision when its steps change, then run fitness/_src/check_routines.py.",
   "routines": [
     {
@@ -224,7 +224,7 @@
     },
     {
       "id": "pull-1",
-      "revision": 1,
+      "revision": 2,
       "name": "Pull 1",
       "apps": [
         "eet"
@@ -245,6 +245,7 @@
       },
       "steps": [
         {
+          "exercise": "barbell-deadlifts",
           "name": "Barbell Deadlifts",
           "sets": 1,
           "reps": 5,
@@ -252,6 +253,7 @@
           "notes": "Use 80% of your 1RM. Perform 4 warmup/ramp-up sets first."
         },
         {
+          "exercise": "chest-supported-rows",
           "name": "Chest Supported Rows",
           "sets": 3,
           "reps": 8,
@@ -259,6 +261,7 @@
           "rest": 10
         },
         {
+          "exercise": "db-pullovers",
           "name": "DB Lat Pullovers",
           "sets": 3,
           "reps": 10,
@@ -266,6 +269,7 @@
           "rest": 10
         },
         {
+          "exercise": "db-high-pull",
           "name": "DB High Pulls",
           "sets": 3,
           "reps": 10,
@@ -273,6 +277,7 @@
           "rest": 10
         },
         {
+          "exercise": "chin-curls",
           "name": "Biceps Chin Curls",
           "sets": 1,
           "rest": 10,
@@ -280,6 +285,7 @@
           "notes": "To failure."
         },
         {
+          "exercise": "overhead-tricep-extensions",
           "name": "Overhead Triceps Extensions",
           "sets": 1,
           "reps": 10,
@@ -300,7 +306,7 @@
     },
     {
       "id": "pull-2",
-      "revision": 1,
+      "revision": 2,
       "name": "Pull 2",
       "apps": [
         "eet"
@@ -321,6 +327,7 @@
       },
       "steps": [
         {
+          "exercise": "snatch-grip-deadlifts",
           "name": "Snatch Grip Deadlifts",
           "sets": 3,
           "reps": 5,
@@ -328,6 +335,7 @@
           "notes": "Use a weight you could do for 8 reps."
         },
         {
+          "exercise": "pullups",
           "name": "Weighted Pullups",
           "sets": 3,
           "reps": 6,
@@ -336,6 +344,7 @@
           "notes": "Switch order with Snatch Grip Deadlifts if grip is compromised."
         },
         {
+          "exercise": "db-gorilla-rows",
           "name": "Alternating DB Gorilla Rows",
           "sets": 3,
           "reps": 10,
@@ -352,6 +361,7 @@
           "rest": 10
         },
         {
+          "exercise": "barbell-curls",
           "name": "Barbell/EZ Curls",
           "sets": 1,
           "reps": 6,
@@ -370,6 +380,7 @@
           "notes": "Superset with Barbell/EZ Curls."
         },
         {
+          "exercise": "cable-face-pulls",
           "name": "Face Pulls",
           "sets": 3,
           "reps": 15,
@@ -381,7 +392,7 @@
     },
     {
       "id": "push-1",
-      "revision": 1,
+      "revision": 2,
       "name": "Push 1",
       "apps": [
         "eet"
@@ -402,6 +413,7 @@
       },
       "steps": [
         {
+          "exercise": "barbell-bench-press",
           "name": "Barbell Bench Press",
           "sets": 4,
           "reps": 4,
@@ -410,6 +422,7 @@
           "notes": "Leave 1–2 reps in the tank."
         },
         {
+          "exercise": "cable-crossover",
           "name": "Hi-to-Low Crossovers",
           "sets": 3,
           "reps": 10,
@@ -417,6 +430,7 @@
           "rest": 10
         },
         {
+          "exercise": "db-overhead-press",
           "name": "DB Shoulder Press",
           "sets": 4,
           "reps": 8,
@@ -424,6 +438,7 @@
           "rest": 10
         },
         {
+          "exercise": "db-side-laterals",
           "name": "1½ Side Lateral Raises",
           "sets": 3,
           "reps": 12,
@@ -431,6 +446,7 @@
           "rest": 10
         },
         {
+          "exercise": "db-lying-triceps-extensions",
           "name": "Lying Tricep Extensions",
           "sets": 1,
           "reps": 10,
@@ -439,6 +455,7 @@
           "rounds": 3
         },
         {
+          "exercise": "db-waiter-curls",
           "name": "DB Waiter's Curls",
           "sets": 1,
           "reps": 10,
@@ -448,6 +465,7 @@
           "notes": "Superset with Lying Tricep Extensions."
         },
         {
+          "exercise": "rotator-cuff-external-rotations",
           "name": "Rotator Cuff External Rotation",
           "sets": 3,
           "reps": 15,
@@ -458,7 +476,7 @@
     },
     {
       "id": "push-2",
-      "revision": 1,
+      "revision": 2,
       "name": "Push 2",
       "apps": [
         "eet"
@@ -479,6 +497,7 @@
       },
       "steps": [
         {
+          "exercise": "barbell-overhead-press",
           "name": "Barbell OHP",
           "sets": 4,
           "reps": 4,
@@ -487,6 +506,7 @@
           "notes": "Leave 1–2 reps in the tank."
         },
         {
+          "exercise": "db-underhand-bench-press",
           "name": "Underhand DB Bench Press",
           "sets": 3,
           "reps": 8,
@@ -494,6 +514,7 @@
           "rest": 10
         },
         {
+          "exercise": "abduction-rows",
           "name": "DB Abduction Rows",
           "sets": 3,
           "reps": 8,
@@ -510,6 +531,7 @@
           "rest": 10
         },
         {
+          "exercise": "close-grip-bench-press",
           "name": "Close Grip Bench Press",
           "sets": 1,
           "reps": 6,
@@ -518,6 +540,7 @@
           "rounds": 3
         },
         {
+          "exercise": "db-curls",
           "name": "DB Curl of Choice",
           "sets": 1,
           "reps": 10,
@@ -527,6 +550,7 @@
           "notes": "Superset with Close Grip Bench Press."
         },
         {
+          "exercise": "pushup-plus",
           "name": "Pushup Plus",
           "sets": 3,
           "rest": 10,
@@ -536,7 +560,7 @@
     },
     {
       "id": "legs-1",
-      "revision": 1,
+      "revision": 2,
       "name": "Legs 1",
       "apps": [
         "eet"
@@ -557,6 +581,7 @@
       },
       "steps": [
         {
+          "exercise": "barbell-back-squats",
           "name": "Barbell Squats",
           "sets": 4,
           "reps": 4,
@@ -565,6 +590,7 @@
           "notes": "Leave 1–2 reps in the tank; increase weight as able."
         },
         {
+          "exercise": "barbell-hip-thrusts",
           "name": "Barbell Hip Thrusts",
           "sets": 3,
           "reps": 8,
@@ -572,6 +598,7 @@
           "rest": 10
         },
         {
+          "exercise": "alt-rev-db-lunges",
           "name": "Barbell or DB Alternating Reverse Lunges",
           "sets": 3,
           "reps": 10,
@@ -580,6 +607,7 @@
           "notes": "Each leg."
         },
         {
+          "exercise": "db-single-leg-rdls",
           "name": "DB Single Leg RDLs",
           "sets": 3,
           "reps": 10,
@@ -588,6 +616,7 @@
           "notes": "Each leg."
         },
         {
+          "exercise": "db-standing-calf-raises",
           "name": "Standing DB Calf Raises",
           "sets": 3,
           "reps": 15,
@@ -599,7 +628,7 @@
     },
     {
       "id": "legs-2",
-      "revision": 1,
+      "revision": 2,
       "name": "Legs 2",
       "apps": [
         "eet"
@@ -620,6 +649,7 @@
       },
       "steps": [
         {
+          "exercise": "barbell-back-squats",
           "name": "Barbell Squats",
           "sets": 4,
           "reps": 4,
@@ -628,6 +658,7 @@
           "notes": "Leave 1–2 reps in the tank; increase weight as able."
         },
         {
+          "exercise": "barbell-hip-thrusts",
           "name": "Barbell Hip Thrusts",
           "sets": 3,
           "reps": 8,
@@ -635,6 +666,7 @@
           "rest": 10
         },
         {
+          "exercise": "alt-rev-db-lunges",
           "name": "Barbell or DB Alternating Reverse Lunges",
           "sets": 3,
           "reps": 10,
@@ -643,12 +675,14 @@
           "notes": "Each leg."
         },
         {
+          "exercise": "slick-floor-bridge-hamstring-curls",
           "name": "Slick Floor Bridge Curls",
           "sets": 3,
           "rest": 10,
           "notes": "To failure."
         },
         {
+          "exercise": "db-seated-calf-raises",
           "name": "Seated DB Calf Raises",
           "sets": 3,
           "reps": 15,
@@ -660,7 +694,7 @@
     },
     {
       "id": "perfect-chest-workout",
-      "revision": 1,
+      "revision": 2,
       "name": "Perfect Chest Workout",
       "apps": [
         "eet"
@@ -681,6 +715,7 @@
       },
       "steps": [
         {
+          "exercise": "barbell-bench-press",
           "name": "Barbell Bench Press",
           "sets": 1,
           "reps": 6,
@@ -690,6 +725,7 @@
           "notes": "4 sets: 6, 8, 10, then 12 reps. Drop straight into the crossovers."
         },
         {
+          "exercise": "cable-crossover",
           "name": "Horizontal Cable or Band Crossovers",
           "sets": 1,
           "reps": 15,
@@ -697,6 +733,7 @@
           "link": true
         },
         {
+          "exercise": "db-30-incline-bench-press",
           "name": "Incline Bench Press",
           "sets": 1,
           "reps": 6,
@@ -706,6 +743,7 @@
           "notes": "4 sets: 6, 8, 10, then 12 reps."
         },
         {
+          "exercise": "cable-crossover",
           "name": "Low-to-High Cable or Band Crossovers",
           "sets": 1,
           "reps": 15,
@@ -713,6 +751,7 @@
           "link": true
         },
         {
+          "exercise": "dips",
           "name": "Weighted Dips",
           "sets": 1,
           "reps": 6,
@@ -722,6 +761,7 @@
           "notes": "4 sets: 6, 8, 10, then 12 reps."
         },
         {
+          "exercise": "cable-crossover",
           "name": "High-to-Low Cable or Band Crossovers",
           "sets": 1,
           "reps": 15,
@@ -729,6 +769,7 @@
           "link": true
         },
         {
+          "exercise": "push-ups",
           "name": "Weighted Pushups",
           "sets": 1,
           "rest": 0,
@@ -736,6 +777,7 @@
           "notes": "To failure."
         },
         {
+          "exercise": "band-crossover-pushups",
           "name": "Band Crossover Pushups",
           "sets": 1,
           "reps": 15,
@@ -747,7 +789,7 @@
     },
     {
       "id": "perfect-back-workout",
-      "revision": 1,
+      "revision": 2,
       "name": "Perfect Back Workout",
       "apps": [
         "eet"
@@ -768,6 +810,7 @@
       },
       "steps": [
         {
+          "exercise": "barbell-deadlifts",
           "name": "Deadlifts",
           "sets": 1,
           "reps": 6,
@@ -777,6 +820,7 @@
           "notes": "Set 1: 8RM, set 2: 6RM. Do a set of Straight Arm Pushdowns with each warm-up set. Rest 2 min after each set."
         },
         {
+          "exercise": "chin-ups",
           "name": "Weighted Chin-Ups",
           "sets": 1,
           "reps": 4,
@@ -786,6 +830,7 @@
           "notes": "Set 1: 4RM weight. Set 2: half the weight for 8–10."
         },
         {
+          "exercise": "barbell-deadlifts",
           "name": "Deadlifts (Heavy)",
           "sets": 1,
           "reps": 4,
@@ -794,6 +839,7 @@
           "notes": "4RM. Rest 30 sec after each set."
         },
         {
+          "exercise": "pullups",
           "name": "Wide Grip Pull-Ups",
           "sets": 1,
           "rest": 90,
@@ -801,6 +847,7 @@
           "notes": "Bodyweight, to failure."
         },
         {
+          "exercise": "barbell-dead-rows",
           "name": "Barbell Dead Rows",
           "sets": 3,
           "reps": 8,
@@ -809,6 +856,7 @@
           "notes": "Use a 10–12RM weight and move explosively — not to failure."
         },
         {
+          "exercise": "1-arm-high-cable-row",
           "name": "Alternating High Pulley Rows or Rocking Pulldowns",
           "sets": 3,
           "reps": 10,
@@ -817,6 +865,7 @@
           "notes": "Choose one. 10–12RM, to failure."
         },
         {
+          "exercise": "hyper-y-w-combo",
           "name": "Hyper Y-W Combo",
           "sets": 2,
           "reps": 14,
@@ -825,6 +874,7 @@
           "notes": "Alternate Ys and Ws every rep."
         },
         {
+          "exercise": "barbell-shrugs",
           "name": "Barbell Shrug Ladder",
           "sets": 1,
           "rest": 10,
@@ -834,7 +884,7 @@
     },
     {
       "id": "perfect-shoulder-workout",
-      "revision": 1,
+      "revision": 2,
       "name": "Perfect Shoulder Workout",
       "apps": [
         "eet"
@@ -855,6 +905,7 @@
       },
       "steps": [
         {
+          "exercise": "band-overhead-press",
           "name": "Overhead Band Press (Warm-Up)",
           "sets": 2,
           "reps": 15,
@@ -862,6 +913,7 @@
           "notes": "3-second hold each rep."
         },
         {
+          "exercise": "barbell-overhead-press",
           "name": "Overhead Press or Handstand Pushups",
           "sets": 4,
           "reps": 6,
@@ -877,6 +929,7 @@
           "notes": "7 reps each: front, middle, rear. 2–3 sets."
         },
         {
+          "exercise": "db-side-laterals",
           "name": "DB Cheat Laterals",
           "sets": 1,
           "rest": 0,
@@ -892,6 +945,7 @@
           "notes": "To failure, one arm at a time."
         },
         {
+          "exercise": "cable-face-pulls",
           "name": "Cable or Band Face Pulls",
           "sets": 3,
           "reps": 15,
@@ -902,7 +956,7 @@
     },
     {
       "id": "perfect-leg-workout",
-      "revision": 1,
+      "revision": 2,
       "name": "Perfect Leg Workout",
       "apps": [
         "eet"
@@ -923,6 +977,7 @@
       },
       "steps": [
         {
+          "exercise": "barbell-back-squats",
           "name": "Barbell Squats",
           "sets": 4,
           "reps": 5,
@@ -931,6 +986,7 @@
           "notes": "5RM, 5RM, 10RM, 25RM. First a box squat touch-up set (5RM + 10%); hang from a bar 30 sec between sets."
         },
         {
+          "exercise": "barbell-hip-thrusts",
           "name": "Barbell Hip Thrusts or Glute-Ham Raises",
           "sets": 4,
           "reps": 5,
@@ -939,6 +995,7 @@
           "notes": "25, 10, 5, 5."
         },
         {
+          "exercise": "db-bulgarian-split-squats",
           "name": "DB Bulgarian Hi/Low Split Squats",
           "sets": 3,
           "reps": 10,
@@ -947,6 +1004,7 @@
           "notes": "Each leg. 2 sets alternating hi/low torso, then 1 bodyweight set of plyo hops to failure."
         },
         {
+          "exercise": "db-tke-drop-lunges",
           "name": "DB TKE Drop Lunges",
           "sets": 3,
           "reps": 10,
@@ -955,6 +1013,7 @@
           "notes": "Each leg."
         },
         {
+          "exercise": "db-adductor-goblet-squats",
           "name": "DB Adductor Goblet Squats",
           "sets": 2,
           "reps": 10,
@@ -972,7 +1031,7 @@
     },
     {
       "id": "perfect-biceps-workout",
-      "revision": 1,
+      "revision": 2,
       "name": "Perfect Biceps Workout",
       "apps": [
         "eet"
@@ -993,6 +1052,7 @@
       },
       "steps": [
         {
+          "exercise": "barbell-cheat-curls",
           "name": "Barbell Cheat Curls",
           "sets": 1,
           "rest": 0,
@@ -1000,6 +1060,7 @@
           "notes": "To failure, then drop straight into drag curls."
         },
         {
+          "exercise": "barbell-drag-curls",
           "name": "Barbell Drag Curls",
           "sets": 1,
           "rest": 90,
@@ -1007,6 +1068,7 @@
           "notes": "To failure."
         },
         {
+          "exercise": "chin-ups",
           "name": "Weighted Chin-Ups",
           "sets": 1,
           "rest": 0,
@@ -1014,6 +1076,7 @@
           "notes": "To failure, then drop into chin curls."
         },
         {
+          "exercise": "chin-curls",
           "name": "Peak Contraction Chin Curls",
           "sets": 1,
           "rest": 90,
@@ -1021,18 +1084,21 @@
           "notes": "To failure."
         },
         {
+          "exercise": "db-curls",
           "name": "Banded DB Curls",
           "sets": 3,
           "rest": 60,
           "notes": "To failure."
         },
         {
+          "exercise": "db-60-incline-curls",
           "name": "DB Incline Curls",
           "sets": 2,
           "rest": 60,
           "notes": "To failure, using the stretch reflex."
         },
         {
+          "exercise": "3-d-curls",
           "name": "DB Curl Trifecta",
           "sets": 2,
           "reps": 24,
@@ -1043,7 +1109,7 @@
     },
     {
       "id": "home-workout-a-beginner",
-      "revision": 1,
+      "revision": 2,
       "name": "Home Workout A · Beginner",
       "apps": [
         "eet"
@@ -1064,6 +1130,7 @@
       },
       "steps": [
         {
+          "exercise": "single-leg-box-squats",
           "name": "Alt. Single Leg High Box Squats",
           "sets": 1,
           "seconds": 60,
@@ -1072,6 +1139,7 @@
           "notes": "One minute per exercise, no rest — rest/pause inside the minute if you need to."
         },
         {
+          "exercise": "1-bottomed-out-squats",
           "name": "1½ Bottomed Out Squats",
           "sets": 1,
           "seconds": 60,
@@ -1087,6 +1155,7 @@
           "link": true
         },
         {
+          "exercise": "power-pushaways",
           "name": "Power Pushaways",
           "sets": 1,
           "seconds": 60,
@@ -1094,6 +1163,7 @@
           "link": true
         },
         {
+          "exercise": "rotational-pushups",
           "name": "Knee Rotational Pushups",
           "sets": 1,
           "seconds": 60,
@@ -1101,6 +1171,7 @@
           "link": true
         },
         {
+          "exercise": "cobra-pushups",
           "name": "Knee Cobra Pushups",
           "sets": 1,
           "seconds": 60,
@@ -1108,6 +1179,7 @@
           "link": true
         },
         {
+          "exercise": "kickstand-heel-touch-squats",
           "name": "Alt. Kickstand Heel Touch Squats",
           "sets": 1,
           "seconds": 60,
@@ -1115,6 +1187,7 @@
           "link": true
         },
         {
+          "exercise": "sprinter-lunges",
           "name": "Alt. Sprinter Lunges",
           "sets": 1,
           "seconds": 60,
@@ -1122,6 +1195,7 @@
           "link": true
         },
         {
+          "exercise": "sprinter-plyo-lunges",
           "name": "High Plyo Sprinter Lunges",
           "sets": 1,
           "seconds": 60,
@@ -1129,6 +1203,7 @@
           "link": true
         },
         {
+          "exercise": "seated-pullups",
           "name": "Seated Pullups",
           "sets": 1,
           "seconds": 60,
@@ -1136,6 +1211,7 @@
           "link": true
         },
         {
+          "exercise": "bodyweight-sliding-pulldowns",
           "name": "Bodyweight Sliding Pulldowns",
           "sets": 1,
           "seconds": 60,
@@ -1159,6 +1235,7 @@
           "link": true
         },
         {
+          "exercise": "black-widow-knee-slides",
           "name": "Black Widow Knee Slides",
           "sets": 1,
           "seconds": 60,
@@ -1166,6 +1243,7 @@
           "link": true
         },
         {
+          "exercise": "levitation-crunches",
           "name": "Levitation Crunches",
           "sets": 1,
           "seconds": 60,
@@ -1184,7 +1262,7 @@
     },
     {
       "id": "home-workout-b-beginner",
-      "revision": 1,
+      "revision": 2,
       "name": "Home Workout B · Beginner",
       "apps": [
         "eet"
@@ -1205,6 +1283,7 @@
       },
       "steps": [
         {
+          "exercise": "slick-floor-bridge-hamstring-curls",
           "name": "Slick Floor Bridge Curls",
           "sets": 1,
           "seconds": 60,
@@ -1213,6 +1292,7 @@
           "notes": "One minute per exercise, no rest — rest/pause inside the minute if you need to."
         },
         {
+          "exercise": "long-leg-marches",
           "name": "Long Leg Marches",
           "sets": 1,
           "seconds": 60,
@@ -1228,6 +1308,7 @@
           "link": true
         },
         {
+          "exercise": "push-ups",
           "name": "Knee Decline to Flat Pushups",
           "sets": 1,
           "seconds": 60,
@@ -1235,6 +1316,7 @@
           "link": true
         },
         {
+          "exercise": "bodyweight-side-lateral-raises",
           "name": "Knee Bodyweight Side Lateral Raises",
           "sets": 1,
           "seconds": 60,
@@ -1242,6 +1324,7 @@
           "link": true
         },
         {
+          "exercise": "bw-triceps-extensions",
           "name": "Bodyweight Triceps Extensions",
           "sets": 1,
           "seconds": 60,
@@ -1249,6 +1332,7 @@
           "link": true
         },
         {
+          "exercise": "crossover-step-ups",
           "name": "Alt. Crossover Step Ups",
           "sets": 1,
           "seconds": 60,
@@ -1256,6 +1340,7 @@
           "link": true
         },
         {
+          "exercise": "standing-alternating-reverse-lunges",
           "name": "Alt. Reverse Lunges",
           "sets": 1,
           "seconds": 60,
@@ -1263,6 +1348,7 @@
           "link": true
         },
         {
+          "exercise": "split-squat-jumps",
           "name": "Split Squat Jumps",
           "sets": 1,
           "seconds": 60,
@@ -1270,6 +1356,7 @@
           "link": true
         },
         {
+          "exercise": "seated-chinups",
           "name": "Seated Chinups",
           "sets": 1,
           "seconds": 60,
@@ -1277,6 +1364,7 @@
           "link": true
         },
         {
+          "exercise": "inverted-rows",
           "name": "Inverted Rows",
           "sets": 1,
           "seconds": 60,
@@ -1284,6 +1372,7 @@
           "link": true
         },
         {
+          "exercise": "back-widows",
           "name": "Back Widows",
           "sets": 1,
           "seconds": 60,
@@ -1299,6 +1388,7 @@
           "link": true
         },
         {
+          "exercise": "v-up-tucks",
           "name": "V-Up Tucks",
           "sets": 1,
           "seconds": 60,
@@ -1306,6 +1396,7 @@
           "link": true
         },
         {
+          "exercise": "sit-up-elbow-thrusts",
           "name": "Sit Up Elbow Thrusts",
           "sets": 1,
           "seconds": 60,
@@ -1313,6 +1404,7 @@
           "link": true
         },
         {
+          "exercise": "reverse-hyperextensions",
           "name": "Reverse Hyperextensions",
           "sets": 1,
           "seconds": 60,
@@ -1323,7 +1415,7 @@
     },
     {
       "id": "home-workout-a-advanced",
-      "revision": 1,
+      "revision": 2,
       "name": "Home Workout A · Advanced",
       "apps": [
         "eet"
@@ -1344,6 +1436,7 @@
       },
       "steps": [
         {
+          "exercise": "single-leg-box-squats",
           "name": "Alt. Single Leg Low Box Squats",
           "sets": 1,
           "seconds": 60,
@@ -1352,6 +1445,7 @@
           "notes": "One minute per exercise, no rest — rest/pause inside the minute if you need to."
         },
         {
+          "exercise": "1-bottomed-out-squats",
           "name": "1½ Bottomed Out Squats",
           "sets": 1,
           "seconds": 60,
@@ -1367,6 +1461,7 @@
           "link": true
         },
         {
+          "exercise": "handstand-pushups",
           "name": "Handstand Pushups",
           "sets": 1,
           "seconds": 60,
@@ -1374,6 +1469,7 @@
           "link": true
         },
         {
+          "exercise": "rotational-pushups",
           "name": "Rotational Pushups",
           "sets": 1,
           "seconds": 60,
@@ -1381,6 +1477,7 @@
           "link": true
         },
         {
+          "exercise": "cobra-pushups",
           "name": "Cobra Pushups",
           "sets": 1,
           "seconds": 60,
@@ -1388,6 +1485,7 @@
           "link": true
         },
         {
+          "exercise": "single-leg-heel-touch-squats",
           "name": "Alt. Single Leg Heel Touch Squats",
           "sets": 1,
           "seconds": 60,
@@ -1395,6 +1493,7 @@
           "link": true
         },
         {
+          "exercise": "sprinter-lunges",
           "name": "Alt. Sprinter Lunges",
           "sets": 1,
           "seconds": 60,
@@ -1402,6 +1501,7 @@
           "link": true
         },
         {
+          "exercise": "sprinter-plyo-lunges",
           "name": "Low Plyo Sprinter Lunges",
           "sets": 1,
           "seconds": 60,
@@ -1417,6 +1517,7 @@
           "link": true
         },
         {
+          "exercise": "human-pullovers",
           "name": "Human Pullovers",
           "sets": 1,
           "seconds": 60,
@@ -1440,6 +1541,7 @@
           "link": true
         },
         {
+          "exercise": "black-widow-knee-slides",
           "name": "Black Widow Knee Slides",
           "sets": 1,
           "seconds": 60,
@@ -1447,6 +1549,7 @@
           "link": true
         },
         {
+          "exercise": "levitation-crunches",
           "name": "Levitation Crunches",
           "sets": 1,
           "seconds": 60,
@@ -1465,7 +1568,7 @@
     },
     {
       "id": "home-workout-b-advanced",
-      "revision": 1,
+      "revision": 2,
       "name": "Home Workout B · Advanced",
       "apps": [
         "eet"
@@ -1486,6 +1589,7 @@
       },
       "steps": [
         {
+          "exercise": "slick-floor-bridge-hamstring-curls",
           "name": "Slick Floor Bridge Curls",
           "sets": 1,
           "seconds": 60,
@@ -1494,6 +1598,7 @@
           "notes": "One minute per exercise, no rest — rest/pause inside the minute if you need to."
         },
         {
+          "exercise": "long-leg-marches",
           "name": "Long Leg Marches",
           "sets": 1,
           "seconds": 60,
@@ -1509,6 +1614,7 @@
           "link": true
         },
         {
+          "exercise": "variable-wall-pushups",
           "name": "Variable Wall Pushups",
           "sets": 1,
           "seconds": 60,
@@ -1516,6 +1622,7 @@
           "link": true
         },
         {
+          "exercise": "bodyweight-side-lateral-raises",
           "name": "Alt. Bodyweight Side Lateral Raises",
           "sets": 1,
           "seconds": 60,
@@ -1523,6 +1630,7 @@
           "link": true
         },
         {
+          "exercise": "bw-triceps-extensions",
           "name": "Bodyweight Triceps Extensions",
           "sets": 1,
           "seconds": 60,
@@ -1530,6 +1638,7 @@
           "link": true
         },
         {
+          "exercise": "crossover-step-ups",
           "name": "Alt. Crossover Step Ups",
           "sets": 1,
           "seconds": 60,
@@ -1537,6 +1646,7 @@
           "link": true
         },
         {
+          "exercise": "standing-alternating-reverse-lunges",
           "name": "Alt. Reverse Lunges",
           "sets": 1,
           "seconds": 60,
@@ -1544,6 +1654,7 @@
           "link": true
         },
         {
+          "exercise": "split-squat-jumps",
           "name": "Split Squat Jumps",
           "sets": 1,
           "seconds": 60,
@@ -1551,6 +1662,7 @@
           "link": true
         },
         {
+          "exercise": "chin-ups",
           "name": "Chinups",
           "sets": 1,
           "seconds": 60,
@@ -1558,6 +1670,7 @@
           "link": true
         },
         {
+          "exercise": "inverted-rows",
           "name": "Inverted Rows",
           "sets": 1,
           "seconds": 60,
@@ -1565,6 +1678,7 @@
           "link": true
         },
         {
+          "exercise": "back-widows",
           "name": "Back Widows",
           "sets": 1,
           "seconds": 60,
@@ -1580,6 +1694,7 @@
           "link": true
         },
         {
+          "exercise": "v-up-tucks",
           "name": "V-Up Tucks",
           "sets": 1,
           "seconds": 60,
@@ -1587,6 +1702,7 @@
           "link": true
         },
         {
+          "exercise": "sit-up-elbow-thrusts",
           "name": "Sit Up Elbow Thrusts",
           "sets": 1,
           "seconds": 60,
@@ -1594,6 +1710,7 @@
           "link": true
         },
         {
+          "exercise": "reverse-hyperextensions",
           "name": "Reverse Hyperextensions",
           "sets": 1,
           "seconds": 60,
@@ -1604,7 +1721,7 @@
     },
     {
       "id": "5x5-workout-a",
-      "revision": 1,
+      "revision": 2,
       "name": "5×5 Workout A",
       "apps": [
         "eet"
@@ -1625,18 +1742,21 @@
       },
       "steps": [
         {
+          "exercise": "barbell-back-squats",
           "name": "Barbell Squat",
           "sets": 5,
           "reps": 5,
           "rest": 180
         },
         {
+          "exercise": "barbell-bench-press",
           "name": "Barbell Bench Press",
           "sets": 5,
           "reps": 5,
           "rest": 180
         },
         {
+          "exercise": "barbell-rows",
           "name": "Barbell Row",
           "sets": 5,
           "reps": 5,
@@ -1646,7 +1766,7 @@
     },
     {
       "id": "5x5-workout-b",
-      "revision": 1,
+      "revision": 2,
       "name": "5×5 Workout B",
       "apps": [
         "eet"
@@ -1667,18 +1787,21 @@
       },
       "steps": [
         {
+          "exercise": "barbell-back-squats",
           "name": "Barbell Squat",
           "sets": 5,
           "reps": 5,
           "rest": 180
         },
         {
+          "exercise": "barbell-overhead-press",
           "name": "Overhead Press",
           "sets": 5,
           "reps": 5,
           "rest": 180
         },
         {
+          "exercise": "barbell-deadlifts",
           "name": "Deadlift",
           "sets": 1,
           "reps": 5,
@@ -1688,7 +1811,7 @@
     },
     {
       "id": "bodyweight-recommended-routine",
-      "revision": 1,
+      "revision": 2,
       "name": "Bodyweight Recommended Routine",
       "apps": [
         "eet"
@@ -1708,6 +1831,7 @@
       },
       "steps": [
         {
+          "exercise": "pullups",
           "name": "Pull-Up Progression",
           "sets": 1,
           "reps": 5,
@@ -1726,6 +1850,7 @@
           "notes": "e.g. assisted → split squat → Bulgarian → shrimp."
         },
         {
+          "exercise": "dips",
           "name": "Dip Progression",
           "sets": 1,
           "reps": 5,
@@ -1744,6 +1869,7 @@
           "notes": "e.g. Romanian deadlift → single-leg deadlift."
         },
         {
+          "exercise": "inverted-rows",
           "name": "Row Progression",
           "sets": 1,
           "reps": 5,
@@ -1753,6 +1879,7 @@
           "notes": "e.g. vertical → incline → horizontal rows."
         },
         {
+          "exercise": "push-ups",
           "name": "Push-Up Progression",
           "sets": 1,
           "reps": 5,
@@ -1762,6 +1889,7 @@
           "notes": "e.g. incline → full → diamond → pseudo-planche."
         },
         {
+          "exercise": "ab-wheel-rollout",
           "name": "Anti-Extension (e.g. Ab Wheel)",
           "sets": 1,
           "reps": 8,
@@ -1770,6 +1898,7 @@
           "rounds": 3
         },
         {
+          "exercise": "pallof-press",
           "name": "Anti-Rotation (e.g. Band Pallof Press)",
           "sets": 1,
           "reps": 8,
@@ -1778,6 +1907,7 @@
           "link": true
         },
         {
+          "exercise": "reverse-hyperextensions",
           "name": "Extension (e.g. Reverse Hyperextension)",
           "sets": 1,
           "reps": 8,
@@ -1789,7 +1919,7 @@
     },
     {
       "id": "6-minute-bodyweight-chest",
-      "revision": 1,
+      "revision": 2,
       "name": "6-Minute Bodyweight Chest",
       "apps": [
         "eet"
@@ -1809,6 +1939,7 @@
       },
       "steps": [
         {
+          "exercise": "decline-push-ups",
           "name": "Decline Pushups",
           "sets": 1,
           "seconds": 60,
@@ -1824,6 +1955,7 @@
           "link": true
         },
         {
+          "exercise": "push-ups",
           "name": "Flat Pushups",
           "sets": 1,
           "seconds": 60,
@@ -1839,6 +1971,7 @@
           "link": true
         },
         {
+          "exercise": "elevated-push-ups",
           "name": "Incline Pushups",
           "sets": 1,
           "seconds": 60,
@@ -1857,7 +1990,7 @@
     },
     {
       "id": "arnold-s-20-minute-workout",
-      "revision": 1,
+      "revision": 2,
       "name": "Arnold's 20 Minute Workout",
       "apps": [
         "eet"
@@ -1885,6 +2018,7 @@
           "rounds": 3
         },
         {
+          "exercise": "db-single-arm-row",
           "name": "DB Single Arm Row (Right Arm)",
           "sets": 1,
           "reps": 10,
@@ -1892,6 +2026,7 @@
           "link": true
         },
         {
+          "exercise": "db-single-arm-row",
           "name": "DB Single Arm Row (Left Arm)",
           "sets": 1,
           "reps": 10,
@@ -1915,6 +2050,7 @@
           "link": true
         },
         {
+          "exercise": "db-suitcase-carry",
           "name": "DB Suitcase Carry (Right Arm)",
           "sets": 1,
           "seconds": 30,
@@ -1922,6 +2058,7 @@
           "link": true
         },
         {
+          "exercise": "db-suitcase-carry",
           "name": "DB Suitcase Carry (Left Arm)",
           "sets": 1,
           "seconds": 30,
@@ -1934,6 +2071,856 @@
           "sets": 1,
           "seconds": 30,
           "rest": 90,
+          "link": true
+        }
+      ]
+    },
+    {
+      "id": "sample-mobility-break",
+      "revision": 1,
+      "name": "Sample: Mobility Break",
+      "apps": [
+        "bwwr"
+      ],
+      "style": "timed",
+      "kind": "stretch",
+      "category": "Samples",
+      "description": "A sample routine for trying Browse and Add. Take it out of routines.json once you've added your own.",
+      "accent": "teal",
+      "icon": "figure.flexibility",
+      "steps": [
+        {
+          "exercise": "cat-cow-stretch",
+          "name": "Cat-Cow Stretch",
+          "seconds": 45,
+          "rest": 10,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "worlds-greatest-stretch",
+          "name": "World's Greatest Stretch",
+          "seconds": 30,
+          "rest": 10,
+          "sides": 2,
+          "move": "move"
+        },
+        {
+          "exercise": "pigeon-pose",
+          "name": "Pigeon Pose",
+          "seconds": 45,
+          "rest": 10,
+          "sides": 2,
+          "move": "hold"
+        },
+        {
+          "exercise": "childs-pose",
+          "name": "Child's Pose",
+          "seconds": 60,
+          "rest": 0,
+          "sides": 1,
+          "move": "hold"
+        }
+      ]
+    },
+    {
+      "id": "hiit-1-to-1-circuit",
+      "revision": 1,
+      "name": "HIIT: 1-to-1 Circuit",
+      "apps": [
+        "bwwr"
+      ],
+      "style": "timed",
+      "kind": "cardio",
+      "category": "HIIT",
+      "description": "Five moves, 30 seconds on and 30 seconds off, two rounds. About 10 minutes, no equipment.",
+      "credit": {
+        "name": "Set For Set",
+        "url": "https://www.setforset.com/blogs/news/hiit-for-beginners-best-exercises-workouts-tips",
+        "label": "Read the article"
+      },
+      "accent": "red",
+      "icon": "figure.highintensity.intervaltraining",
+      "steps": [
+        {
+          "exercise": "squats",
+          "name": "Squats",
+          "seconds": 30,
+          "rest": 30,
+          "sides": 1,
+          "move": "move",
+          "notes": "Lower slowly for a 3-count, then stand up at normal speed."
+        },
+        {
+          "exercise": "elevated-push-ups",
+          "name": "Elevated Push-Ups",
+          "seconds": 30,
+          "rest": 30,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "butt-kickers",
+          "name": "Butt Kickers",
+          "seconds": 30,
+          "rest": 30,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "bear-crawls",
+          "name": "Bear Crawls",
+          "seconds": 30,
+          "rest": 30,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "jumping-jacks",
+          "name": "Jumping Jacks",
+          "seconds": 30,
+          "rest": 30,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "squats",
+          "name": "Squats",
+          "seconds": 30,
+          "rest": 30,
+          "sides": 1,
+          "move": "move",
+          "notes": "Lower slowly for a 3-count, then stand up at normal speed."
+        },
+        {
+          "exercise": "elevated-push-ups",
+          "name": "Elevated Push-Ups",
+          "seconds": 30,
+          "rest": 30,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "butt-kickers",
+          "name": "Butt Kickers",
+          "seconds": 30,
+          "rest": 30,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "bear-crawls",
+          "name": "Bear Crawls",
+          "seconds": 30,
+          "rest": 30,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "jumping-jacks",
+          "name": "Jumping Jacks",
+          "seconds": 30,
+          "rest": 0,
+          "sides": 1,
+          "move": "move"
+        }
+      ]
+    },
+    {
+      "id": "hiit-tabata",
+      "revision": 1,
+      "name": "HIIT: Tabata",
+      "apps": [
+        "bwwr"
+      ],
+      "style": "timed",
+      "kind": "cardio",
+      "category": "HIIT",
+      "description": "One move, 20 seconds on and 10 seconds off, eight times. Four minutes. Swap in whichever move is hardest for you.",
+      "credit": {
+        "name": "Set For Set",
+        "url": "https://www.setforset.com/blogs/news/hiit-for-beginners-best-exercises-workouts-tips",
+        "label": "Read the article"
+      },
+      "accent": "orange",
+      "icon": "figure.highintensity.intervaltraining",
+      "steps": [
+        {
+          "exercise": "mountain-climbers",
+          "name": "Mountain Climbers",
+          "seconds": 20,
+          "rest": 10,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "mountain-climbers",
+          "name": "Mountain Climbers",
+          "seconds": 20,
+          "rest": 10,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "mountain-climbers",
+          "name": "Mountain Climbers",
+          "seconds": 20,
+          "rest": 10,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "mountain-climbers",
+          "name": "Mountain Climbers",
+          "seconds": 20,
+          "rest": 10,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "mountain-climbers",
+          "name": "Mountain Climbers",
+          "seconds": 20,
+          "rest": 10,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "mountain-climbers",
+          "name": "Mountain Climbers",
+          "seconds": 20,
+          "rest": 10,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "mountain-climbers",
+          "name": "Mountain Climbers",
+          "seconds": 20,
+          "rest": 10,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "mountain-climbers",
+          "name": "Mountain Climbers",
+          "seconds": 20,
+          "rest": 0,
+          "sides": 1,
+          "move": "move"
+        }
+      ]
+    },
+    {
+      "id": "hiit-40-20-circuit",
+      "revision": 1,
+      "name": "HIIT: 40/20 Circuit",
+      "apps": [
+        "bwwr"
+      ],
+      "style": "timed",
+      "kind": "cardio",
+      "category": "HIIT",
+      "description": "Five moves, 40 seconds on and 20 seconds off, four rounds. About 20 minutes.",
+      "credit": {
+        "name": "Set For Set",
+        "url": "https://www.setforset.com/blogs/news/hiit-for-beginners-best-exercises-workouts-tips",
+        "label": "Read the article"
+      },
+      "accent": "red",
+      "icon": "figure.highintensity.intervaltraining",
+      "steps": [
+        {
+          "exercise": "butt-kickers",
+          "name": "Butt Kickers",
+          "seconds": 40,
+          "rest": 20,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "squats",
+          "name": "Squats",
+          "seconds": 40,
+          "rest": 20,
+          "sides": 1,
+          "move": "move",
+          "notes": "Lower slowly for a 3-count, then stand up at normal speed."
+        },
+        {
+          "exercise": "lateral-shuffles",
+          "name": "Lateral Shuffles",
+          "seconds": 40,
+          "rest": 20,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "mountain-climbers",
+          "name": "Mountain Climbers",
+          "seconds": 40,
+          "rest": 20,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "fast-feet",
+          "name": "Fast Feet",
+          "seconds": 40,
+          "rest": 20,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "butt-kickers",
+          "name": "Butt Kickers",
+          "seconds": 40,
+          "rest": 20,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "squats",
+          "name": "Squats",
+          "seconds": 40,
+          "rest": 20,
+          "sides": 1,
+          "move": "move",
+          "notes": "Lower slowly for a 3-count, then stand up at normal speed."
+        },
+        {
+          "exercise": "lateral-shuffles",
+          "name": "Lateral Shuffles",
+          "seconds": 40,
+          "rest": 20,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "mountain-climbers",
+          "name": "Mountain Climbers",
+          "seconds": 40,
+          "rest": 20,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "fast-feet",
+          "name": "Fast Feet",
+          "seconds": 40,
+          "rest": 20,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "butt-kickers",
+          "name": "Butt Kickers",
+          "seconds": 40,
+          "rest": 20,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "squats",
+          "name": "Squats",
+          "seconds": 40,
+          "rest": 20,
+          "sides": 1,
+          "move": "move",
+          "notes": "Lower slowly for a 3-count, then stand up at normal speed."
+        },
+        {
+          "exercise": "lateral-shuffles",
+          "name": "Lateral Shuffles",
+          "seconds": 40,
+          "rest": 20,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "mountain-climbers",
+          "name": "Mountain Climbers",
+          "seconds": 40,
+          "rest": 20,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "fast-feet",
+          "name": "Fast Feet",
+          "seconds": 40,
+          "rest": 20,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "butt-kickers",
+          "name": "Butt Kickers",
+          "seconds": 40,
+          "rest": 20,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "squats",
+          "name": "Squats",
+          "seconds": 40,
+          "rest": 20,
+          "sides": 1,
+          "move": "move",
+          "notes": "Lower slowly for a 3-count, then stand up at normal speed."
+        },
+        {
+          "exercise": "lateral-shuffles",
+          "name": "Lateral Shuffles",
+          "seconds": 40,
+          "rest": 20,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "mountain-climbers",
+          "name": "Mountain Climbers",
+          "seconds": 40,
+          "rest": 20,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "fast-feet",
+          "name": "Fast Feet",
+          "seconds": 40,
+          "rest": 0,
+          "sides": 1,
+          "move": "move"
+        }
+      ]
+    },
+    {
+      "id": "hiit-20-10-circuit",
+      "revision": 1,
+      "name": "HIIT: 20/10 Circuit",
+      "apps": [
+        "bwwr"
+      ],
+      "style": "timed",
+      "kind": "cardio",
+      "category": "HIIT",
+      "description": "Six moves, 20 seconds on and 10 seconds off, five rounds. About 15 minutes.",
+      "credit": {
+        "name": "Set For Set",
+        "url": "https://www.setforset.com/blogs/news/hiit-for-beginners-best-exercises-workouts-tips",
+        "label": "Read the article"
+      },
+      "accent": "orange",
+      "icon": "figure.highintensity.intervaltraining",
+      "steps": [
+        {
+          "exercise": "fast-feet",
+          "name": "Fast Feet",
+          "seconds": 20,
+          "rest": 10,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "name": "Shuffle | Reverse Lunge",
+          "seconds": 20,
+          "rest": 10,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "skier-hops",
+          "name": "Skier Hops",
+          "seconds": 20,
+          "rest": 10,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "squat-to-inchworms",
+          "name": "Squat to Inchworms",
+          "seconds": 20,
+          "rest": 10,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "bear-crawls",
+          "name": "Bear Crawls",
+          "seconds": 20,
+          "rest": 10,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "name": "Jab | Cross | Shuffle",
+          "seconds": 20,
+          "rest": 10,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "fast-feet",
+          "name": "Fast Feet",
+          "seconds": 20,
+          "rest": 10,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "name": "Shuffle | Reverse Lunge",
+          "seconds": 20,
+          "rest": 10,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "skier-hops",
+          "name": "Skier Hops",
+          "seconds": 20,
+          "rest": 10,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "squat-to-inchworms",
+          "name": "Squat to Inchworms",
+          "seconds": 20,
+          "rest": 10,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "bear-crawls",
+          "name": "Bear Crawls",
+          "seconds": 20,
+          "rest": 10,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "name": "Jab | Cross | Shuffle",
+          "seconds": 20,
+          "rest": 10,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "fast-feet",
+          "name": "Fast Feet",
+          "seconds": 20,
+          "rest": 10,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "name": "Shuffle | Reverse Lunge",
+          "seconds": 20,
+          "rest": 10,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "skier-hops",
+          "name": "Skier Hops",
+          "seconds": 20,
+          "rest": 10,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "squat-to-inchworms",
+          "name": "Squat to Inchworms",
+          "seconds": 20,
+          "rest": 10,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "bear-crawls",
+          "name": "Bear Crawls",
+          "seconds": 20,
+          "rest": 10,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "name": "Jab | Cross | Shuffle",
+          "seconds": 20,
+          "rest": 10,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "fast-feet",
+          "name": "Fast Feet",
+          "seconds": 20,
+          "rest": 10,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "name": "Shuffle | Reverse Lunge",
+          "seconds": 20,
+          "rest": 10,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "skier-hops",
+          "name": "Skier Hops",
+          "seconds": 20,
+          "rest": 10,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "squat-to-inchworms",
+          "name": "Squat to Inchworms",
+          "seconds": 20,
+          "rest": 10,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "bear-crawls",
+          "name": "Bear Crawls",
+          "seconds": 20,
+          "rest": 10,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "name": "Jab | Cross | Shuffle",
+          "seconds": 20,
+          "rest": 10,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "fast-feet",
+          "name": "Fast Feet",
+          "seconds": 20,
+          "rest": 10,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "name": "Shuffle | Reverse Lunge",
+          "seconds": 20,
+          "rest": 10,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "skier-hops",
+          "name": "Skier Hops",
+          "seconds": 20,
+          "rest": 10,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "squat-to-inchworms",
+          "name": "Squat to Inchworms",
+          "seconds": 20,
+          "rest": 10,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "bear-crawls",
+          "name": "Bear Crawls",
+          "seconds": 20,
+          "rest": 10,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "name": "Jab | Cross | Shuffle",
+          "seconds": 20,
+          "rest": 0,
+          "sides": 1,
+          "move": "move"
+        }
+      ]
+    },
+    {
+      "id": "hiit-run-through",
+      "revision": 1,
+      "name": "HIIT: The Run Through",
+      "apps": [
+        "bwwr"
+      ],
+      "style": "timed",
+      "kind": "cardio",
+      "category": "HIIT",
+      "description": "Fifteen moves in a row, 40 seconds on and 20 seconds off. About 15 minutes. For an easier day, try 30 on and 30 off.",
+      "credit": {
+        "name": "Set For Set",
+        "url": "https://www.setforset.com/blogs/news/hiit-for-beginners-best-exercises-workouts-tips",
+        "label": "Read the article"
+      },
+      "accent": "red",
+      "icon": "figure.highintensity.intervaltraining",
+      "steps": [
+        {
+          "exercise": "squats",
+          "name": "Squats",
+          "seconds": 40,
+          "rest": 20,
+          "sides": 1,
+          "move": "move",
+          "notes": "Lower slowly for a 3-count, then stand up at normal speed."
+        },
+        {
+          "exercise": "fast-feet",
+          "name": "Fast Feet",
+          "seconds": 40,
+          "rest": 20,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "name": "Up Downs",
+          "seconds": 40,
+          "rest": 20,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "lateral-squats",
+          "name": "Lateral Squats",
+          "seconds": 40,
+          "rest": 20,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "lateral-shuffles",
+          "name": "Lateral Shuffles",
+          "seconds": 40,
+          "rest": 20,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "incline-push-up-to-mountain-climber",
+          "name": "Incline Push-Up to Mountain Climber",
+          "seconds": 40,
+          "rest": 20,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "bear-crawls",
+          "name": "Bear Crawls",
+          "seconds": 40,
+          "rest": 20,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "skier-hops",
+          "name": "Skier Hops",
+          "seconds": 40,
+          "rest": 20,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "high-knees",
+          "name": "High Knees",
+          "seconds": 40,
+          "rest": 20,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "squat-to-inchworms",
+          "name": "Squat to Inchworms",
+          "seconds": 40,
+          "rest": 20,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "name": "Shuffle | Reverse Lunge",
+          "seconds": 40,
+          "rest": 20,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "name": "Power Lunge",
+          "seconds": 40,
+          "rest": 20,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "squat-to-side-kicks",
+          "name": "Squat to Side Kicks",
+          "seconds": 40,
+          "rest": 20,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "name": "Jab | Cross | Shuffle",
+          "seconds": 40,
+          "rest": 20,
+          "sides": 1,
+          "move": "move"
+        },
+        {
+          "exercise": "jumping-jacks",
+          "name": "Jumping Jacks",
+          "seconds": 40,
+          "rest": 0,
+          "sides": 1,
+          "move": "move"
+        }
+      ]
+    },
+    {
+      "id": "sample-bodyweight-circuit",
+      "revision": 1,
+      "name": "Sample: Bodyweight Circuit",
+      "apps": [
+        "eet"
+      ],
+      "style": "sets",
+      "kind": "workout",
+      "series": "Samples",
+      "description": "A sample routine for trying Browse and Add. Take it out of routines.json once you've added your own.",
+      "accent": "teal",
+      "icon": "figure.strengthtraining.functional",
+      "steps": [
+        {
+          "exercise": "bodyweight-squats",
+          "name": "Bodyweight Squats",
+          "sets": 1,
+          "reps": 15,
+          "rest": 0,
+          "rounds": 3
+        },
+        {
+          "exercise": "push-ups",
+          "name": "Push-Ups",
+          "sets": 1,
+          "reps": 10,
+          "rest": 0,
+          "link": true
+        },
+        {
+          "exercise": "planks",
+          "name": "Planks",
+          "sets": 1,
+          "seconds": 30,
+          "rest": 60,
           "link": true
         }
       ]
