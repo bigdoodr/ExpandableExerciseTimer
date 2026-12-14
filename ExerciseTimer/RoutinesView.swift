@@ -11,6 +11,7 @@ struct RoutinesView: View {
     @State private var exportingRoutine: Routine?
     @State private var showingImporter = false
     @State private var importError: String?
+    @State private var feed = RoutineFeed.shared
 
     /// Series names in the order their routines first appear in `PreloadedRoutines.all`.
     private var seriesNames: [String] {
@@ -39,6 +40,16 @@ struct RoutinesView: View {
 
     var body: some View {
         List {
+            // Routines added on the website (fitness/v1/routines.json). Browse them and tap Add
+            // to copy one into My Workouts or My Timers.
+            Section {
+                NavigationLink {
+                    BrowseRoutinesView(savedRoutines: $savedRoutines, onLoad: loadPreloaded)
+                } label: {
+                    BrowseRoutinesRow(notYetAdded: feed.notYetAddedCount(in: savedRoutines))
+                }
+            }
+
             if !seriesNames.isEmpty {
                 Section("Routine Series") {
                     ForEach(seriesNames, id: \.self) { series in
@@ -454,6 +465,79 @@ private struct RoutineEditingAndExporting: ViewModifier {
 private extension View {
     func routineEditingAndExporting(editing: Binding<Routine?>, exporting: Binding<Routine?>, onSave: @escaping (Routine) -> Void) -> some View {
         modifier(RoutineEditingAndExporting(editing: editing, exporting: exporting, onSave: onSave))
+    }
+}
+
+/// The Routines tab's entry point to Browse, with a count of routines not added yet.
+private struct BrowseRoutinesRow: View {
+    let notYetAdded: Int
+
+    var body: some View {
+        HStack(spacing: 14) {
+            RoundedRectangle(cornerRadius: 8)
+                .fill(.blue.gradient)
+                .frame(width: 44, height: 44)
+                .overlay {
+                    Image(systemName: "square.grid.2x2.fill")
+                        .foregroundStyle(.white)
+                        .font(.title3)
+                }
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Browse Routines")
+                    .font(.body)
+                    .fontWeight(.medium)
+                Text(notYetAdded == 0 ? "Routines from the website"
+                     : "\(notYetAdded) routine\(notYetAdded == 1 ? "" : "s") you haven't added")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+}
+
+/// Lists the routines Casey adds to the website's routine file. Tap one to see its exercises
+/// and load it; tap Add to copy it into My Workouts (or My Timers), filed under its series.
+/// Routines already built into the app aren't listed here.
+private struct BrowseRoutinesView: View {
+    @Binding var savedRoutines: [Routine]
+    let onLoad: (PreloadedRoutine) -> Void
+    @State private var feed = RoutineFeed.shared
+
+    var body: some View {
+        List {
+            if feed.browsable.isEmpty {
+                Text("Routines added on the website show up here. Pull down to check for new ones.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(feed.browsable) { entry in
+                if let preview = PreloadedRoutine(feed: entry) {
+                    HStack {
+                        NavigationLink {
+                            PreloadedRoutineDetailView(routine: preview, onLoad: onLoad)
+                        } label: {
+                            PreloadedRoutineRow(routine: preview)
+                        }
+                        if savedRoutines.contains(where: { $0.feedID == entry.id }) {
+                            Image(systemName: "checkmark")
+                                .foregroundStyle(.secondary)
+                                .accessibilityLabel("Added")
+                        } else {
+                            Button("Add") {
+                                feed.add(entry, to: &savedRoutines)
+                            }
+                            .buttonStyle(.bordered)
+                            .accessibilityLabel("Add \(entry.name)")
+                        }
+                    }
+                }
+            }
+        }
+        .navigationTitle("Browse Routines")
+        .refreshable {
+            await feed.refresh(force: true)
+        }
     }
 }
 

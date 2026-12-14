@@ -36,9 +36,10 @@ final class RoutineFeed {
         inbox = FeedInbox.load(from: AppDefaults.store, key: Self.inboxKey)
     }
 
-    /// Check the site for a newer routine file. Call this on app launch.
-    func refresh() async {
-        switch await Self.routineFile.refresh(force: FitnessSource.isOverridden()) {
+    /// Check the site for a newer routine file. Call this on app launch; pass `force` when the
+    /// person asks (pull to refresh), which skips the once-a-day limit.
+    func refresh(force: Bool = false) async {
+        switch await Self.routineFile.refresh(force: force || FitnessSource.isOverridden()) {
         case .updated(let newer):
             file = newer
         case .failed(let error):
@@ -52,6 +53,17 @@ final class RoutineFeed {
 
     /// Every routine in the file that this app can play.
     var routines: [FeedRoutine] { file?.routines(for: .exerciseTimer) ?? [] }
+
+    /// What the Browse screen lists: routines from the site that aren't built into the app.
+    var browsable: [FeedRoutine] {
+        routines.filter { $0.builtInID(for: .exerciseTimer) == nil && Routine(feed: $0) != nil }
+    }
+
+    /// How many of those aren't in `saved` yet.
+    func notYetAddedCount(in saved: [Routine]) -> Int {
+        let added = Set(saved.compactMap(\.feedID))
+        return browsable.filter { !added.contains($0.id) }.count
+    }
 
     /// Routines not yet added to Saved, not deleted, and not already built into the app.
     var pending: [FeedRoutine] {
@@ -121,5 +133,23 @@ extension Exercise {
             groupTimeBudget = step.timeBudget.map(TimeInterval.init)
             groupTimeBudgetScope = step.timeBudgetScope.flatMap(TimeBudgetScope.init(rawValue:)) ?? .perRound
         }
+    }
+}
+
+extension PreloadedRoutine {
+    /// A feed routine shown the way built-in routines are, for the Browse screen's preview.
+    init?(feed: FeedRoutine) {
+        guard let routine = Routine(feed: feed) else { return nil }
+        self.init(
+            name: feed.name,
+            seriesName: feed.series,
+            routineDescription: feed.description ?? "",
+            source: feed.credit?.name ?? "",
+            sourceURL: feed.credit?.url ?? "",
+            sourceLinkLabel: feed.credit?.label ?? "Open Link",
+            exercises: routine.exercises,
+            accentColorName: feed.accent ?? "blue",
+            systemImage: feed.icon ?? "dumbbell.fill"
+        )
     }
 }

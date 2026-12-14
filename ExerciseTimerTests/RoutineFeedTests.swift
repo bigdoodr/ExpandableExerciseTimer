@@ -28,6 +28,11 @@ struct RoutineFeedTests {
         #expect(RoutineFeed.shared.pending.allSatisfy { $0.builtInID(for: .exerciseTimer).map { !builtInIDs.contains($0) } ?? true })
     }
 
+    @Test func browseListsNoBuiltIns() {
+        let builtInNames = Set(PreloadedRoutines.all.map(\.name))
+        #expect(RoutineFeed.shared.browsable.allSatisfy { !builtInNames.contains($0.name) })
+    }
+
     @Test func feedIDSurvivesSaving() throws {
         let routine = Routine(name: "Feed", exercises: [Exercise()], feedID: "feed-routine", feedRevision: 2)
         let back = try JSONDecoder().decode(Routine.self, from: JSONEncoder().encode(routine))
