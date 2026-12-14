@@ -16,7 +16,7 @@ The key comes from the environment: ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_PATH (
 The app is found by its bundle ID (ASC_BUNDLE_ID). Standard library only, plus the system openssl to sign
 the token, so it runs on any GitHub-hosted runner without installing anything.
 """
-import argparse, base64, json, os, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
+import argparse, base64, json, os, re, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 
 API = 'https://api.appstoreconnect.apple.com'
 
@@ -218,6 +218,39 @@ def cmd_start(asc, args):
         wait(asc, run['id'], number, args.timeout)
 
 
+def print_log_errors(asc, action_id):
+    """For a failed action that reports no issues (a script or setup failure), prints the error
+    lines from its log bundle. Best effort."""
+    import io, zipfile
+    code, j = asc.call('GET', '/v1/ciBuildActions/%s/artifacts' % action_id)
+    if code != 200:
+        return
+    for art in j.get('data', []):
+        at = art['attributes']
+        if at.get('fileType') != 'LOG_BUNDLE' or not at.get('downloadUrl'):
+            continue
+        try:
+            with urllib.request.urlopen(at['downloadUrl'], timeout=120) as r:
+                bundle = zipfile.ZipFile(io.BytesIO(r.read()))
+        except Exception as e:
+            print('Could not read the log bundle: %s' % e)
+            return
+        shown = 0
+        for name in bundle.namelist():
+            if name.endswith('/'):
+                continue
+            text = bundle.read(name).decode('utf-8', errors='replace').splitlines()
+            hits = [l for l in text if re.search(r'error:|\*\* .* FAILED|Command exited|exit code [1-9]|ci_post_clone', l)]
+            if hits:
+                print('--- %s' % name)
+                for l in hits[-25:]:
+                    print('    ' + l[:400])
+                shown += 1
+            if shown >= 6:
+                break
+        return
+
+
 def print_issues(asc, run_id):
     """Prints each action's errors and warnings (file and line where Xcode Cloud gives one), so a
     failed build can be read here without opening App Store Connect. Best effort."""
@@ -228,7 +261,10 @@ def print_issues(asc, run_id):
             code, j = asc.call('GET', '/v1/ciBuildActions/%s/issues' % action['id'], {'limit': 200})
             if code != 200:
                 continue
-            for issue in j.get('data', []):
+            issues = j.get('data', [])
+            if not issues and a.get('completionStatus') in ('FAILED', 'ERRORED'):
+                print_log_errors(asc, action['id'])
+            for issue in issues:
                 i = issue['attributes']
                 where = i.get('fileSource') or {}
                 loc = '%s:%s ' % (where.get('path'), where.get('lineNumber')) if where.get('path') else ''
