@@ -155,17 +155,24 @@ struct Routine: Identifiable, Codable, Equatable {
     /// their own saved/imported routines in the Routines tab. `nil` (or blank) means
     /// uncategorized. Never set on preloaded routines, which group by `PreloadedRoutine.seriesName` instead.
     var category: String?
+    /// For a routine copied from the site's routine file (fitness/v1/routines.json): its id
+    /// and revision there. `nil` for routines the person made or imported.
+    var feedID: String? = nil
+    var feedRevision: Int? = nil
 
     enum CodingKeys: String, CodingKey {
-        case id, name, exercises, kind, category
+        case id, name, exercises, kind, category, feedID, feedRevision
     }
 
-    init(id: UUID = UUID(), name: String, exercises: [Exercise], kind: SessionKind = .workout, category: String? = nil) {
+    init(id: UUID = UUID(), name: String, exercises: [Exercise], kind: SessionKind = .workout, category: String? = nil,
+         feedID: String? = nil, feedRevision: Int? = nil) {
         self.id = id
         self.name = name
         self.exercises = exercises
         self.kind = kind
         self.category = category
+        self.feedID = feedID
+        self.feedRevision = feedRevision
     }
 
     // Both `init(from:)` and `encode(to:)` are marked `nonisolated` explicitly (the latter
@@ -181,6 +188,8 @@ struct Routine: Identifiable, Codable, Equatable {
         exercises = try container.decode([Exercise].self, forKey: .exercises)
         kind = try container.decodeIfPresent(SessionKind.self, forKey: .kind) ?? .workout
         category = try container.decodeIfPresent(String.self, forKey: .category)
+        feedID = try container.decodeIfPresent(String.self, forKey: .feedID)
+        feedRevision = try container.decodeIfPresent(Int.self, forKey: .feedRevision)
     }
 
     nonisolated func encode(to encoder: Encoder) throws {
@@ -190,6 +199,8 @@ struct Routine: Identifiable, Codable, Equatable {
         try container.encode(exercises, forKey: .exercises)
         try container.encode(kind, forKey: .kind)
         try container.encodeIfPresent(category, forKey: .category)
+        try container.encodeIfPresent(feedID, forKey: .feedID)
+        try container.encodeIfPresent(feedRevision, forKey: .feedRevision)
     }
 }
 
