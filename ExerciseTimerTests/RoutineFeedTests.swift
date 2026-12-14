@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import FitnessData
 @testable import ExerciseTimer
 
 /// The routine file on the site (bundled as fitness-routines.json) carries copies of the

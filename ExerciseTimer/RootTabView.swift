@@ -1,4 +1,5 @@
 import SwiftUI
+import FitnessData
 #if canImport(WatchConnectivity)
 import WatchConnectivity
 #endif
