@@ -15,6 +15,8 @@ struct SessionBuilderView: View {
     let kind: SessionKind
     @Binding var savedRoutines: [Routine]
     @Binding var loadRequest: RoutineLoadRequest?
+    /// An exercise to add to the end of the list (from the Library tab).
+    @Binding var appendRequest: Exercise?
 
     @State private var exercises: [Exercise] = [Exercise()]
     @State private var isWorkoutActive = false
@@ -55,15 +57,17 @@ struct SessionBuilderView: View {
 
     private var exercisesDefaultsKey: String { kind == .workout ? "savedExercises" : "savedTimers" }
 
-#if DEBUG
-    /// Screenshot mode: open straight into the scene's frozen session when it belongs to this tab.
-    init(kind: SessionKind, savedRoutines: Binding<[Routine]>, loadRequest: Binding<RoutineLoadRequest?>) {
+    init(kind: SessionKind, savedRoutines: Binding<[Routine]>, loadRequest: Binding<RoutineLoadRequest?>,
+         appendRequest: Binding<Exercise?> = .constant(nil)) {
         self.kind = kind
         self._savedRoutines = savedRoutines
         self._loadRequest = loadRequest
+        self._appendRequest = appendRequest
+#if DEBUG
+        // Screenshot mode: open straight into the scene's frozen session when it belongs to this tab.
         self._isWorkoutActive = State(initialValue: ScreenshotMode.controller(for: kind) != nil)
-    }
 #endif
+    }
 
     var body: some View {
 #if canImport(WatchConnectivity)
@@ -191,6 +195,17 @@ struct SessionBuilderView: View {
                 startOrSearchForWatchConfirmed()
             }
             loadRequest = nil
+        }
+        .onChange(of: appendRequest) { _, newValue in
+            guard let exercise = newValue else { return }
+            // A fresh builder holds one blank exercise; fill that instead of adding after it.
+            if exercises.count == 1, exercises[0].name.trimmingCharacters(in: .whitespaces).isEmpty {
+                exercises = [exercise]
+            } else {
+                exercises.append(exercise)
+            }
+            persistExercises()
+            appendRequest = nil
         }
         .alert("Save as Routine", isPresented: $showSaveRoutineAlert) {
             TextField("Routine Name", text: $newRoutineName)

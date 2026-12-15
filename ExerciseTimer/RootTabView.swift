@@ -12,7 +12,7 @@ enum AppTab: Hashable {
     case timers
     case plan
     case routines
-    case settings
+    case library
 }
 
 /// Carries a routine (or preloaded routine) into a builder tab. `isSavedRoutine` controls whether
@@ -27,7 +27,8 @@ struct RoutineLoadRequest: Equatable {
     var planSession: PlanSessionRef? = nil
 }
 
-/// Root of the app: a tab per session kind (Exercises, Timers), plus Routines and Settings.
+/// Root of the app: a tab per session kind (Exercises, Timers), plus Plan, Routines and Library.
+/// Settings opens as a sheet from the gear on the Exercises and Timers tabs.
 /// Owns the state that's shared across tabs — saved routines, onboarding, and routing a routine
 /// (from the Routines tab, or a Siri/Shortcuts request) into the correct builder tab.
 struct RootTabView: View {
@@ -35,6 +36,11 @@ struct RootTabView: View {
     @State private var savedRoutines: [Routine] = []
     @State private var workoutLoadRequest: RoutineLoadRequest?
     @State private var timerLoadRequest: RoutineLoadRequest?
+    /// An exercise the Library adds to the Exercises builder.
+    @State private var workoutAppendRequest: Exercise?
+    @State private var showSettings = false
+    /// Set when Settings asks for the onboarding guide; it opens once the Settings sheet closes.
+    @State private var onboardingAfterSettings = false
 
     @State private var showOnboarding = false
     @State private var onboardingMode: OnboardingView.Mode = .full
@@ -44,7 +50,7 @@ struct RootTabView: View {
     @StateObject private var connectivity = WatchConnectivityManager.shared
 #endif
 #if os(iOS) && canImport(HealthKit)
-    /// Drives the missing-age warning badge on the Settings tab — see `fetchMaxHeartRate()`.
+    /// Drives the missing-age warning badge on the Settings gear — see `fetchMaxHeartRate()`.
     @ObservedObject private var healthKitManagerForBadge = HealthKitWorkoutManager.shared
 #endif
     @Environment(\.scenePhase) private var scenePhase
@@ -92,12 +98,15 @@ struct RootTabView: View {
         TabView(selection: $selectedTab) {
             Tab(SessionKind.workout.tabTitle, systemImage: SessionKind.workout.tabIcon, value: .exercises) {
                 NavigationStack {
-                    SessionBuilderView(kind: .workout, savedRoutines: $savedRoutines, loadRequest: $workoutLoadRequest)
+                    SessionBuilderView(kind: .workout, savedRoutines: $savedRoutines, loadRequest: $workoutLoadRequest,
+                                       appendRequest: $workoutAppendRequest)
+                        .toolbar { settingsToolbarItem }
                 }
             }
             Tab(SessionKind.timer.tabTitle, systemImage: SessionKind.timer.tabIcon, value: .timers) {
                 NavigationStack {
                     SessionBuilderView(kind: .timer, savedRoutines: $savedRoutines, loadRequest: $timerLoadRequest)
+                        .toolbar { settingsToolbarItem }
                 }
             }
             Tab("Plan", systemImage: "calendar", value: .plan) {
@@ -110,13 +119,23 @@ struct RootTabView: View {
                     RoutinesView(savedRoutines: $savedRoutines, onLoad: loadRoutine)
                 }
             }
-            Tab("Settings", systemImage: "gearshape", value: .settings) {
-                SettingsView(onShowOnboarding: {
-                    onboardingMode = .full
-                    showOnboarding = true
-                })
+            Tab("Library", systemImage: "books.vertical", value: .library) {
+                NavigationStack {
+                    LibraryView(onAdd: addFromLibrary)
+                }
             }
-            .badge(ageMissingBadgeVisible ? Text("!") : nil)
+        }
+        .sheet(isPresented: $showSettings, onDismiss: {
+            if onboardingAfterSettings {
+                onboardingAfterSettings = false
+                onboardingMode = .full
+                showOnboarding = true
+            }
+        }) {
+            SettingsView(onShowOnboarding: {
+                onboardingAfterSettings = true
+                showSettings = false
+            })
         }
         .onAppear {
             loadSavedRoutines()
@@ -167,6 +186,36 @@ struct RootTabView: View {
         }) {
             OnboardingView(mode: onboardingMode, lastSeen: onboardingLastSeen)
         }
+    }
+
+    /// The gear that opens Settings, with a dot when Health couldn't provide an age for heart
+    /// rate zones (the badge the Settings tab used to carry).
+    private var settingsToolbarItem: some ToolbarContent {
+        ToolbarItem(placement: .navigation) {
+            Button {
+                showSettings = true
+            } label: {
+                Image(systemName: "gearshape")
+                    .overlay(alignment: .topTrailing) {
+                        if ageMissingBadgeVisible {
+                            Circle().fill(.red).frame(width: 8, height: 8).offset(x: 3, y: -3)
+                        }
+                    }
+            }
+            .accessibilityLabel(ageMissingBadgeVisible ? "Settings, needs attention" : "Settings")
+        }
+    }
+
+    /// Adds a Library exercise to the Exercises builder and shows it there.
+    private func addFromLibrary(_ entry: ExerciseEntry) {
+        var exercise = Exercise()
+        exercise.name = entry.name
+        exercise.catalogID = entry.id
+        // Rep-based by default, the way most strength moves are logged; time-based for holds.
+        exercise.isTimeBased = ["core-stability", "stretch", "mobility", "breathing", "carry", "cardio"].contains(entry.pattern ?? "")
+        exercise.sets = 3
+        if !exercise.isTimeBased { exercise.targetReps = 10 }
+        workoutAppendRequest = exercise
     }
 
     /// Routes a routine (from the Routines tab or a Siri/Shortcuts request) into the builder tab

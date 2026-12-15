@@ -75,12 +75,12 @@ struct OnboardingView: View {
         let welcomeDescription = "Two tabs, two purposes. Use Exercises for strength-style workouts with weight and target reps. Use Timers for plain countdowns and prompts."
         let buildDescription = "Click \"Add Exercise\", then click the row to set the name, sets, and duration. Choose Time-Based (automatic countdown) or Rep-Based (you mark each set complete), and optionally add weight. Right-click an exercise and choose \"Superset\" to chain it with the one above."
         let routinesDescription = "The Routines tab holds built-in programs and your saved routines, organized in folders. Click \"Save as Routine…\" to keep your list, click a saved routine to edit it, or right-click it to export. Siri and Shortcuts can start saved routines hands-free."
-        let readyDescription = "Click \"Start Workout\" to begin — click weight or target reps during a workout to adjust them on the fly. A sound plays when each exercise or rest ends. Reopen this guide anytime from the Settings tab."
+        let readyDescription = "Click \"Start Workout\" to begin — click weight or target reps during a workout to adjust them on the fly. A sound plays when each exercise or rest ends. Reopen this guide anytime from Settings (the gear on the Exercises tab)."
         #else
         let welcomeDescription = "Two tabs, two purposes. Exercises is for workouts — it tracks weight and reps and sends your stats to the Health app. Timers is for non-exercise activities like stretching, cooking, or study intervals — plain countdowns and prompts, never recorded to Health."
         let buildDescription = "Tap \"Add Exercise\", then tap the row to set the name, sets, and duration. Choose Time-Based (automatic countdown) or Rep-Based (you mark each set complete), and optionally add weight. Swipe an exercise right (or long-press it) and tap \"Superset\" to chain it with the one above."
         let routinesDescription = "The Routines tab holds built-in programs and your saved routines, organized in folders. Tap \"Save as Routine…\" to keep your list, tap a saved routine to edit it, or swipe it to export. Siri and Shortcuts can start saved routines hands-free."
-        let readyDescription = "Tap \"Start Workout\" to begin — tap weight or target reps during a workout to adjust them on the fly. Run it from your Apple Watch too: press and hold \"Reps Complete\" to confirm a set. Background Audio, Keep Screen Awake, and Heart Rate Zones live in Settings, where you can reopen this guide anytime."
+        let readyDescription = "Tap \"Start Workout\" to begin — tap weight or target reps during a workout to adjust them on the fly. Run it from your Apple Watch too: press and hold \"Reps Complete\" to confirm a set. Background Audio, Keep Screen Awake, and Heart Rate Zones live in Settings (the gear on the Exercises tab), where you can reopen this guide anytime."
         #endif
 
         return [
@@ -241,6 +241,28 @@ struct OnboardingView: View {
                     color: .purple,
                     title: "More Built-In Routines",
                     description: "New in Routines: Athlean-X's Perfect Chest, Back, Shoulder, Leg and Biceps workouts, the Perfect Home Workout (beginner and advanced), a classic 5×5, the Bodyweight Recommended Routine, and a 6-minute bodyweight chest finisher."
+                )
+            ),
+        ])
+
+        // 3.1: the shared exercise list, its videos, and name suggestions.
+        items.append(contentsOf: [
+            WhatsNewItem(
+                introducedIn: AppRelease(version: [3, 1], build: 1),
+                step: OnboardingStep(
+                    symbol: "books.vertical.fill",
+                    color: .indigo,
+                    title: "Exercise Library",
+                    description: "The new Library tab lists hundreds of exercises by movement, with demo videos, the muscles each one works, the equipment it needs and how to do it. Add any of them straight to your workout. Settings moved to the gear at the top of the Exercises tab to make room."
+                )
+            ),
+            WhatsNewItem(
+                introducedIn: AppRelease(version: [3, 1], build: 1),
+                step: OnboardingStep(
+                    symbol: "text.magnifyingglass",
+                    color: .teal,
+                    title: "Name Suggestions",
+                    description: "Start typing an exercise name and pick from matching exercises. Anything that isn't in the list is saved as your own exercise and suggested next time. Manage them in Settings > My Exercises."
                 )
             ),
         ])
