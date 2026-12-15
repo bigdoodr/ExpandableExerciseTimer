@@ -1,7 +1,7 @@
 {
   "format": 1,
   "minFormat": 1,
-  "revision": "2026-12-15.1",
+  "revision": "2026-12-15.2",
   "about": "Routines for Bodyweight WorkoutRandomizer (bwwr) and ExpandableExerciseTimer (eet). Edit by hand, bump the routine's revision when its steps change, then run fitness/_src/check_routines.py.",
   "routines": [
     {
@@ -956,7 +956,7 @@
     },
     {
       "id": "perfect-leg-workout",
-      "revision": 2,
+      "revision": 3,
       "name": "Perfect Leg Workout",
       "apps": [
         "eet"
@@ -1004,7 +1004,7 @@
           "notes": "Each leg. 2 sets alternating hi/low torso, then 1 bodyweight set of plyo hops to failure."
         },
         {
-          "exercise": "db-tke-drop-lunges",
+          "exercise": "db-drop-lunges",
           "name": "DB TKE Drop Lunges",
           "sets": 3,
           "reps": 10,
@@ -1108,7 +1108,7 @@
     },
     {
       "id": "home-workout-a-beginner",
-      "revision": 3,
+      "revision": 4,
       "name": "Home Workout A · Beginner",
       "apps": [
         "eet"
@@ -1234,7 +1234,7 @@
           "link": true
         },
         {
-          "exercise": "black-widow-knee-slides",
+          "exercise": "plank-cross-body-knee-slides",
           "name": "Black Widow Knee Slides",
           "sets": 1,
           "seconds": 60,
@@ -1242,7 +1242,7 @@
           "link": true
         },
         {
-          "exercise": "levitation-crunches",
+          "exercise": "hovering-crunches",
           "name": "Levitation Crunches",
           "sets": 1,
           "seconds": 60,
@@ -1261,7 +1261,7 @@
     },
     {
       "id": "home-workout-b-beginner",
-      "revision": 2,
+      "revision": 3,
       "name": "Home Workout B · Beginner",
       "apps": [
         "eet"
@@ -1371,7 +1371,7 @@
           "link": true
         },
         {
-          "exercise": "back-widows",
+          "exercise": "supine-elbow-press",
           "name": "Back Widows",
           "sets": 1,
           "seconds": 60,
@@ -1395,7 +1395,7 @@
           "link": true
         },
         {
-          "exercise": "sit-up-elbow-thrusts",
+          "exercise": "elbow-strike-sit-ups",
           "name": "Sit Up Elbow Thrusts",
           "sets": 1,
           "seconds": 60,
@@ -1414,7 +1414,7 @@
     },
     {
       "id": "home-workout-a-advanced",
-      "revision": 3,
+      "revision": 4,
       "name": "Home Workout A · Advanced",
       "apps": [
         "eet"
@@ -1540,7 +1540,7 @@
           "link": true
         },
         {
-          "exercise": "black-widow-knee-slides",
+          "exercise": "plank-cross-body-knee-slides",
           "name": "Black Widow Knee Slides",
           "sets": 1,
           "seconds": 60,
@@ -1548,7 +1548,7 @@
           "link": true
         },
         {
-          "exercise": "levitation-crunches",
+          "exercise": "hovering-crunches",
           "name": "Levitation Crunches",
           "sets": 1,
           "seconds": 60,
@@ -1567,7 +1567,7 @@
     },
     {
       "id": "home-workout-b-advanced",
-      "revision": 2,
+      "revision": 3,
       "name": "Home Workout B · Advanced",
       "apps": [
         "eet"
@@ -1677,7 +1677,7 @@
           "link": true
         },
         {
-          "exercise": "back-widows",
+          "exercise": "supine-elbow-press",
           "name": "Back Widows",
           "sets": 1,
           "seconds": 60,
@@ -1701,7 +1701,7 @@
           "link": true
         },
         {
-          "exercise": "sit-up-elbow-thrusts",
+          "exercise": "elbow-strike-sit-ups",
           "name": "Sit Up Elbow Thrusts",
           "sets": 1,
           "seconds": 60,
