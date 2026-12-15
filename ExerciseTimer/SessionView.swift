@@ -171,6 +171,7 @@ struct SessionView: View {
             VStack(spacing: 20) {
                 topBar
                 BlockProgressStrip(engine: engine)
+                videoCard
                 exerciseCard
                 phaseCard()
                 setTrackerSection
@@ -205,6 +206,7 @@ struct SessionView: View {
             HStack(alignment: .top, spacing: gap) {
                 ScrollView {
                     VStack(spacing: 20) {
+                        videoCard
                         exerciseCard
                         phaseCard(ringDiameter: ringDiameter)
                     }
@@ -265,7 +267,8 @@ struct SessionView: View {
     @ViewBuilder
     private var healthSection: some View {
 #if canImport(HealthKit) && canImport(UIKit)
-        if controller.healthKitEnabled && HealthKitWorkoutManager.shared.isWorkoutActive {
+        // With a video on screen, the same numbers sit on the video instead.
+        if videoURL == nil && controller.healthKitEnabled && HealthKitWorkoutManager.shared.isWorkoutActive {
             HealthMetricsStrip(manager: HealthKitWorkoutManager.shared)
         }
 #endif
@@ -370,11 +373,14 @@ struct SessionView: View {
 
             switch style {
             case .timedWork, .rest:
-                CountdownRing(remaining: engine.timeRemaining(at: controller.now) ?? 0,
-                              total: phaseLength, tint: tint, diameter: ringDiameter)
+                // With a video, the countdown is on the video instead.
+                if videoURL == nil {
+                    CountdownRing(remaining: engine.timeRemaining(at: controller.now) ?? 0,
+                                  total: phaseLength, tint: tint, diameter: ringDiameter)
 #if DEBUG
-                    .captureID("session.countdown")
+                        .captureID("session.countdown")
 #endif
+                }
             case .manualWork:
                 if kind == .workout, let exercise = engine.currentExercise, !exercise.isTimeBased {
                     // Starts at the target; AMRAP starts blank and only logs a count if you set one.
@@ -416,6 +422,108 @@ struct SessionView: View {
         .padding()
         .frame(maxWidth: .infinity)
         .background(tint.opacity(0.08), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+
+    // MARK: - Video
+
+    /// The demo video for the exercise the screen is about (during rest, the one coming up), or
+    /// nil when it has none, videos are off, or this is a timer.
+    private var videoURL: URL? {
+#if DEBUG
+        // Screenshot scenes stay as they were captured, with no network.
+        if ScreenshotMode.isActive { return nil }
+#endif
+        guard kind == .workout, let index = engine.headlineExerciseIndex(),
+              engine.exercises.indices.contains(index) else { return nil }
+        return ExerciseVideos.shared.playableURL(for: engine.exercises[index])
+    }
+
+    /// The looping video with the live numbers over it, Fitness+ style: the countdown (or the
+    /// set and rep target for a rep-based set) top right, and heart rate, zone and calories top
+    /// left during a Health-tracked workout. Absent when there's no video, so the screen looks
+    /// as it always has.
+    @ViewBuilder
+    private var videoCard: some View {
+        if let url = videoURL {
+            LoopingVideoView(url: url)
+                .aspectRatio(16 / 9, contentMode: .fit)
+                .frame(maxWidth: .infinity)
+                .background(Color.black)
+                .overlay(alignment: .topTrailing) { videoCountdown.padding(10) }
+                .overlay(alignment: .topLeading) { videoHealth.padding(10) }
+                .overlay(alignment: .bottom) { videoProgressBar }
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .environment(\.colorScheme, .dark)
+        }
+    }
+
+    @ViewBuilder
+    private var videoCountdown: some View {
+        switch engine.phaseStyle() {
+        case .timedWork, .rest:
+            let remaining = engine.timeRemaining(at: controller.now) ?? 0
+            let urgent = remaining > 0 && remaining <= 3.5
+            VStack(alignment: .trailing, spacing: 0) {
+                Text(engine.phaseStyle() == .rest ? "REST" : "TIME")
+                    .font(.caption2.bold())
+                    .foregroundStyle(engine.phaseStyle() == .rest ? .orange : .green)
+                Text(SessionFormat.time(remaining))
+                    .font(.system(size: 40, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(urgent ? .red : .white)
+                    .contentTransition(.numericText(countsDown: true))
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("\(SessionFormat.time(remaining)) remaining")
+        case .manualWork:
+            if let exercise = engine.currentExercise {
+                VStack(alignment: .trailing, spacing: 0) {
+                    Text(engine.progressLabel(kind: kind).uppercased())
+                        .font(.caption2.bold())
+                        .foregroundStyle(.blue)
+                    Text(exercise.isTimeBased ? "GO" : SessionFormat.reps(exercise.targetReps, max: exercise.targetRepsMax))
+                        .font(.system(size: 28, weight: .bold, design: .rounded))
+                        .foregroundStyle(.white)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .accessibilityElement(children: .combine)
+            }
+        case .finished:
+            EmptyView()
+        }
+    }
+
+    @ViewBuilder
+    private var videoHealth: some View {
+#if canImport(HealthKit) && canImport(UIKit)
+        if controller.healthKitEnabled && HealthKitWorkoutManager.shared.isWorkoutActive {
+            HealthMetricsOverlay(manager: HealthKitWorkoutManager.shared)
+        }
+#endif
+    }
+
+    /// A thin bar along the bottom of the video showing how much of a timed phase is left.
+    @ViewBuilder
+    private var videoProgressBar: some View {
+        switch engine.phaseStyle() {
+        case .timedWork, .rest:
+            let fraction = max(0, min(1, (engine.timeRemaining(at: controller.now) ?? 0) / phaseLength))
+            GeometryReader { geo in
+                Rectangle()
+                    .fill(engine.phaseStyle() == .rest ? Color.orange : Color.green)
+                    .frame(width: geo.size.width * fraction, height: 4)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+                    .animation(.linear(duration: 0.2), value: fraction)
+            }
+            .accessibilityHidden(true)
+        default:
+            EmptyView()
+        }
     }
 
     private var phaseLength: TimeInterval {
@@ -675,6 +783,50 @@ struct HealthMetricsStrip: View {
             Text(value).font(.system(.title, design: .rounded).bold()).monospacedDigit()
         }
         .frame(maxWidth: .infinity)
+    }
+}
+#endif
+
+#if canImport(HealthKit) && canImport(UIKit)
+/// Heart rate, zone and calories, compact, for the corner of the workout video.
+struct HealthMetricsOverlay: View {
+    @ObservedObject var manager: HealthKitWorkoutManager
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 4) {
+                Image(systemName: "heart.fill").foregroundStyle(.red)
+                Text(manager.heartRate > 0 ? "\(Int(manager.heartRate))" : "--")
+                    .font(.system(.title3, design: .rounded).bold())
+                    .monospacedDigit()
+                if let zone = manager.currentHRZoneIndex {
+                    Text("Z\(zone + 1)")
+                        .font(.caption.bold())
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(HRZoneColors.color(zone + 1), in: Capsule())
+                }
+            }
+            HStack(spacing: 4) {
+                Image(systemName: "flame.fill").foregroundStyle(.orange)
+                Text(manager.activeCalories > 0 ? "\(Int(manager.activeCalories)) cal" : "-- cal")
+                    .font(.caption.bold())
+                    .monospacedDigit()
+            }
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(accessibilityText)
+    }
+
+    private var accessibilityText: String {
+        var parts = [manager.heartRate > 0 ? "Heart rate \(Int(manager.heartRate))" : "Heart rate unavailable"]
+        if let zone = manager.currentHRZoneIndex { parts.append("zone \(zone + 1)") }
+        if manager.activeCalories > 0 { parts.append("\(Int(manager.activeCalories)) calories") }
+        return parts.joined(separator: ", ")
     }
 }
 #endif
