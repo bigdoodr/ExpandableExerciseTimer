@@ -133,8 +133,8 @@ struct SessionView: View {
             }
         }
         .sheet(item: $swappingExercise.asIdentifiable) { item in
-            SwapExerciseSheet(kind: kind, currentName: engine.displayName(ofExercise: item.id, kind: kind)) { name in
-                controller.swapExercise(at: item.id, toName: name)
+            SwapExerciseSheet(kind: kind, currentName: engine.displayName(ofExercise: item.id, kind: kind)) { name, catalogID in
+                controller.swapExercise(at: item.id, toName: name, catalogID: catalogID)
             }
         }
         .sheet(isPresented: $showPlan) {
@@ -794,15 +794,18 @@ struct RepsEditorSheet: View {
 struct SwapExerciseSheet: View {
     let kind: SessionKind
     let currentName: String
-    let onSave: (String) -> Void
+    /// The new name, and its id in the exercise file when it was picked from the suggestions.
+    let onSave: (String, String?) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
+    @State private var catalogID: String?
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    TextField(kind.itemNameFieldLabel, text: $name)
+                    ExerciseNameField(kind: kind, name: $name, catalogID: $catalogID,
+                                      placeholder: kind.itemNameFieldLabel, bordered: false)
                 } footer: {
                     Text("Only this session changes — your saved routine keeps \(currentName). Sets, reps and weight stay the same; adjust them from the session screen if needed.")
                 }
@@ -814,7 +817,7 @@ struct SwapExerciseSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Swap") { onSave(name.trimmingCharacters(in: .whitespaces)); dismiss() }
+                    Button("Swap") { onSave(name.trimmingCharacters(in: .whitespaces), catalogID); dismiss() }
                         .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }

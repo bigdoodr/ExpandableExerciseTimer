@@ -112,6 +112,7 @@ extension Exercise {
     init(feed step: FeedStep, style: RoutineStyle) {
         self.init()
         name = step.name
+        catalogID = step.exercise
         notes = step.notes
         restDuration = TimeInterval(step.rest ?? 0)
         if let seconds = step.seconds {

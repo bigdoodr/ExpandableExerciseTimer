@@ -137,6 +137,7 @@ struct RootTabView: View {
             if ScreenshotMode.isActive { return }
 #endif
             await RoutineFeed.shared.refresh()
+            await ExerciseDatabase.shared.refresh()
         }
         .onChange(of: savedRoutines) { _, _ in
             persistRoutines()

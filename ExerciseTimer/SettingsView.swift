@@ -32,6 +32,16 @@ struct SettingsView: View {
                     }
                 }
 #endif
+                Section {
+                    NavigationLink {
+                        CustomExercisesView()
+                    } label: {
+                        HStack {
+                            Image(systemName: "person.crop.circle")
+                            Text("My Exercises")
+                        }
+                    }
+                }
 #if canImport(UIKit)
                 Section(footer: Text("Prevents the display from sleeping while a session is active. This does not keep the app running in the background.")) {
                     Toggle(isOn: $keepScreenAwake) {
