@@ -1418,28 +1418,6 @@
    ]
   },
   {
-   "id": "back-widows",
-   "name": "Back Widows",
-   "pattern": "pull-horizontal",
-   "primary": [
-    "mid-back",
-    "rear-delts"
-   ],
-   "secondary": [
-    "traps"
-   ],
-   "equipment": [],
-   "level": null,
-   "unilateral": false,
-   "variationOf": null,
-   "video": null,
-   "source": "casey",
-   "apps": [
-    "eet",
-    "bwwr"
-   ]
-  },
-  {
    "id": "backward-7s",
    "name": "Backward 7s",
    "pattern": "core-stability",
@@ -2159,29 +2137,6 @@
      ]
     ]
    },
-   "apps": [
-    "eet",
-    "bwwr"
-   ]
-  },
-  {
-   "id": "black-widow-knee-slides",
-   "name": "Black Widow Knee Slides",
-   "pattern": "core-stability",
-   "primary": [
-    "core",
-    "obliques"
-   ],
-   "secondary": [
-    "hip-flexors",
-    "shoulders"
-   ],
-   "equipment": [],
-   "level": null,
-   "unilateral": false,
-   "variationOf": null,
-   "video": null,
-   "source": "casey",
    "apps": [
     "eet",
     "bwwr"
@@ -4044,6 +3999,30 @@
    ]
   },
   {
+   "id": "db-drop-lunges",
+   "name": "DB Drop Lunges",
+   "pattern": "lunge",
+   "primary": [
+    "quads",
+    "glutes"
+   ],
+   "secondary": [
+    "adductors",
+    "core"
+   ],
+   "equipment": [
+    "dumbbells"
+   ],
+   "level": null,
+   "unilateral": true,
+   "variationOf": null,
+   "video": null,
+   "source": "casey",
+   "apps": [
+    "eet"
+   ]
+  },
+  {
    "id": "db-elbows-tucked-bench-press",
    "name": "DB Elbows Tucked Bench Press",
    "pattern": "push-horizontal",
@@ -5246,30 +5225,6 @@
    ]
   },
   {
-   "id": "db-tke-drop-lunges",
-   "name": "DB TKE Drop Lunges",
-   "pattern": "lunge",
-   "primary": [
-    "quads",
-    "glutes"
-   ],
-   "secondary": [
-    "adductors",
-    "core"
-   ],
-   "equipment": [
-    "dumbbells"
-   ],
-   "level": null,
-   "unilateral": true,
-   "variationOf": null,
-   "video": null,
-   "source": "casey",
-   "apps": [
-    "eet"
-   ]
-  },
-  {
    "id": "db-underhand-bench-press",
    "name": "DB Underhand Bench Press",
    "aliases": [
@@ -5741,6 +5696,28 @@
    "source": "casey",
    "apps": [
     "eet"
+   ]
+  },
+  {
+   "id": "elbow-strike-sit-ups",
+   "name": "Elbow Strike Sit-Ups",
+   "pattern": "core-flexion",
+   "primary": [
+    "core"
+   ],
+   "secondary": [
+    "obliques",
+    "front-delts"
+   ],
+   "equipment": [],
+   "level": null,
+   "unilateral": false,
+   "variationOf": null,
+   "video": null,
+   "source": "casey",
+   "apps": [
+    "eet",
+    "bwwr"
    ]
   },
   {
@@ -6969,6 +6946,27 @@
    ]
   },
   {
+   "id": "hovering-crunches",
+   "name": "Hovering Crunches",
+   "pattern": "core-flexion",
+   "primary": [
+    "core"
+   ],
+   "secondary": [
+    "hip-flexors"
+   ],
+   "equipment": [],
+   "level": null,
+   "unilateral": false,
+   "variationOf": null,
+   "video": null,
+   "source": "casey",
+   "apps": [
+    "eet",
+    "bwwr"
+   ]
+  },
+  {
    "id": "human-pullovers",
    "name": "Human Pullovers",
    "pattern": "pull-vertical",
@@ -7990,27 +7988,6 @@
    ]
   },
   {
-   "id": "levitation-crunches",
-   "name": "Levitation Crunches",
-   "pattern": "core-flexion",
-   "primary": [
-    "core"
-   ],
-   "secondary": [
-    "hip-flexors"
-   ],
-   "equipment": [],
-   "level": null,
-   "unilateral": false,
-   "variationOf": null,
-   "video": null,
-   "source": "casey",
-   "apps": [
-    "eet",
-    "bwwr"
-   ]
-  },
-  {
    "id": "lip-busters",
    "name": "Lip Busters",
    "pattern": "curl",
@@ -8939,6 +8916,29 @@
      ]
     ]
    },
+   "apps": [
+    "eet",
+    "bwwr"
+   ]
+  },
+  {
+   "id": "plank-cross-body-knee-slides",
+   "name": "Plank Cross-Body Knee Slides",
+   "pattern": "core-stability",
+   "primary": [
+    "core",
+    "obliques"
+   ],
+   "secondary": [
+    "hip-flexors",
+    "shoulders"
+   ],
+   "equipment": [],
+   "level": null,
+   "unilateral": false,
+   "variationOf": null,
+   "video": null,
+   "source": "casey",
    "apps": [
     "eet",
     "bwwr"
@@ -10685,28 +10685,6 @@
    ]
   },
   {
-   "id": "sit-up-elbow-thrusts",
-   "name": "Sit Up Elbow Thrusts",
-   "pattern": "core-flexion",
-   "primary": [
-    "core"
-   ],
-   "secondary": [
-    "obliques",
-    "front-delts"
-   ],
-   "equipment": [],
-   "level": null,
-   "unilateral": false,
-   "variationOf": null,
-   "video": null,
-   "source": "casey",
-   "apps": [
-    "eet",
-    "bwwr"
-   ]
-  },
-  {
    "id": "skier-hops",
    "name": "Skier Hops",
    "pattern": "jump",
@@ -11852,6 +11830,28 @@
     "name": "Fit Life Regime",
     "url": "https://fitliferegime.com/superman-push-up/"
    },
+   "apps": [
+    "eet",
+    "bwwr"
+   ]
+  },
+  {
+   "id": "supine-elbow-press",
+   "name": "Supine Elbow Press",
+   "pattern": "pull-horizontal",
+   "primary": [
+    "mid-back",
+    "rear-delts"
+   ],
+   "secondary": [
+    "traps"
+   ],
+   "equipment": [],
+   "level": null,
+   "unilateral": false,
+   "variationOf": null,
+   "video": null,
+   "source": "casey",
    "apps": [
     "eet",
     "bwwr"
