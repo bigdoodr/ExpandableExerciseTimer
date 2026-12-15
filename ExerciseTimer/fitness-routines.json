@@ -3092,60 +3092,62 @@
           "name": "Landmine Row",
           "sets": 1,
           "reps": 12,
-          "rest": 90
+          "rest": 90,
+          "notes": "No landmine: wedge the bar in a towel-wrapped corner. Skip it if it feels unstable."
         },
         {
-          "exercise": "db-high-pull",
-          "name": "DB High Pull",
+          "exercise": "db-shrugs",
+          "name": "DB Shrugs",
           "sets": 1,
           "reps": 12,
           "rest": 90
         },
         {
-          "exercise": "w-raises",
-          "name": "W Raises",
+          "exercise": "angels-and-devils",
+          "name": "Angels and Devils",
           "sets": 1,
           "reps": 12,
           "rest": 90
         },
         {
-          "exercise": "db-curls",
-          "name": "DB Curls",
+          "exercise": "db-fielder-curls",
+          "name": "DB Fielder Curls",
           "sets": 1,
           "reps": 12,
           "rest": 90
         },
         {
-          "exercise": "chin-curls",
-          "name": "Chin Curls",
+          "exercise": "db-waiter-curls",
+          "name": "DB Waiter Curls",
           "sets": 1,
           "reps": 12,
           "rest": 90
         },
         {
-          "exercise": "db-spider-curls",
-          "name": "DB Spider Curls",
+          "exercise": "db-45-incline-drag-curls",
+          "name": "DB 45° Incline Drag Curls",
           "sets": 1,
           "reps": 12,
           "rest": 90
         },
         {
-          "exercise": "dead-arm-hang",
-          "name": "Dead Arm Hang",
+          "exercise": "cable-crunch",
+          "name": "Cable Crunch",
           "sets": 1,
-          "seconds": 30,
-          "rest": 90
+          "reps": 12,
+          "rest": 90,
+          "notes": "A band works if there is no cable machine."
         },
         {
-          "exercise": "hanging-scissors",
-          "name": "Hanging Scissors",
+          "exercise": "kick-through",
+          "name": "Kick Through",
           "sets": 1,
           "reps": 12,
           "rest": 90
         },
         {
-          "exercise": "plank-pull",
-          "name": "Plank Pull",
+          "exercise": "tubing-woodchopper-pushdowns",
+          "name": "Tubing Woodchopper Pushdowns",
           "sets": 1,
           "reps": 12,
           "rest": 90
@@ -3246,7 +3248,8 @@
           "name": "3-Step Core Getup",
           "sets": 1,
           "reps": 12,
-          "rest": 90
+          "rest": 90,
+          "notes": "Use a dumbbell in place of the kettlebell."
         },
         {
           "exercise": "crab-swipers",
@@ -3261,7 +3264,7 @@
           "sets": 1,
           "reps": 12,
           "rest": 90,
-          "notes": "Each side."
+          "notes": "Each side. Use a dumbbell in place of the kettlebell."
         },
         {
           "exercise": "russian-twist",
@@ -3447,58 +3450,57 @@
           "notes": "A band works if there is no cable machine."
         },
         {
-          "exercise": "db-shrugs",
-          "name": "DB Shrugs",
+          "exercise": "db-ts",
+          "name": "DB T's",
           "sets": 1,
           "reps": 12,
           "rest": 90
         },
         {
-          "exercise": "angels-and-devils",
-          "name": "Angels and Devils",
+          "exercise": "reverse-iron-cross",
+          "name": "Reverse Iron Cross",
           "sets": 1,
           "reps": 12,
           "rest": 90
         },
         {
-          "exercise": "db-fielder-curls",
-          "name": "DB Fielder Curls",
+          "exercise": "db-hammer-curls",
+          "name": "DB Hammer Curls",
           "sets": 1,
           "reps": 12,
           "rest": 90
         },
         {
-          "exercise": "db-waiter-curls",
-          "name": "DB Waiter Curls",
+          "exercise": "db-60-incline-curls",
+          "name": "DB 60° Incline Curls",
           "sets": 1,
           "reps": 12,
           "rest": 90
         },
         {
-          "exercise": "db-45-incline-drag-curls",
-          "name": "DB 45° Incline Drag Curls",
+          "exercise": "lip-busters",
+          "name": "Lip Busters",
           "sets": 1,
           "reps": 12,
           "rest": 90
         },
         {
-          "exercise": "cable-crunch",
-          "name": "Cable Crunch",
-          "sets": 1,
-          "reps": 12,
-          "rest": 90,
-          "notes": "A band works if there is no cable machine."
-        },
-        {
-          "exercise": "kick-through",
-          "name": "Kick Through",
+          "exercise": "hanging-clocks",
+          "name": "Hanging Clocks",
           "sets": 1,
           "reps": 12,
           "rest": 90
         },
         {
-          "exercise": "tubing-woodchopper-pushdowns",
-          "name": "Tubing Woodchopper Pushdowns",
+          "exercise": "l-sit",
+          "name": "L-Sit",
+          "sets": 1,
+          "seconds": 15,
+          "rest": 90
+        },
+        {
+          "exercise": "v-sit-rope-climbs",
+          "name": "V Sit Rope Climbs",
           "sets": 1,
           "reps": 12,
           "rest": 90
@@ -3590,14 +3592,16 @@
           "name": "Jump Rope - Squats",
           "sets": 1,
           "seconds": 30,
-          "rest": 90
+          "rest": 90,
+          "notes": "An imaginary rope is fine."
         },
         {
           "exercise": "ball-slam",
           "name": "Ball Slam",
           "sets": 1,
           "reps": 12,
-          "rest": 90
+          "rest": 90,
+          "notes": "Use the slamball."
         },
         {
           "exercise": "dragon-flag",
@@ -3747,7 +3751,7 @@
       "style": "sets",
       "kind": "workout",
       "series": "Video Recording Plan",
-      "description": "Week 2, day 4 of 4. One set of 12 reps of each exercise in the shared library that has no video yet, filmed as you go. 14 exercises, about an hour with rest.",
+      "description": "Week 2, day 4 of 4. One set of 12 reps of each exercise in the shared library that has no video yet, filmed as you go. 13 exercises, about an hour with rest.",
       "accent": "indigo",
       "icon": "video.fill",
       "steps": [
@@ -3794,60 +3798,55 @@
           "rest": 90
         },
         {
-          "exercise": "db-ts",
-          "name": "DB T's",
+          "exercise": "hyper-y-w-combo",
+          "name": "Hyper Y-W Combo",
           "sets": 1,
           "reps": 12,
           "rest": 90
         },
         {
-          "exercise": "reverse-iron-cross",
-          "name": "Reverse Iron Cross",
+          "exercise": "db-alt-step-back-curls",
+          "name": "DB Alt. Step Back Curls",
+          "sets": 1,
+          "reps": 12,
+          "rest": 90,
+          "notes": "Each side."
+        },
+        {
+          "exercise": "db-no-mo-curls",
+          "name": "DB No Mo Curls",
           "sets": 1,
           "reps": 12,
           "rest": 90
         },
         {
-          "exercise": "db-hammer-curls",
-          "name": "DB Hammer Curls",
+          "exercise": "3-d-curls",
+          "name": "3-D Curls",
           "sets": 1,
           "reps": 12,
           "rest": 90
         },
         {
-          "exercise": "db-60-incline-curls",
-          "name": "DB 60° Incline Curls",
+          "exercise": "tubing-bicep-curls",
+          "name": "Tubing Bicep Curls",
           "sets": 1,
           "reps": 12,
           "rest": 90
         },
         {
-          "exercise": "lip-busters",
-          "name": "Lip Busters",
+          "exercise": "hanging-leg-raises",
+          "name": "Hanging Leg Raises",
           "sets": 1,
           "reps": 12,
           "rest": 90
         },
         {
-          "exercise": "hanging-clocks",
-          "name": "Hanging Clocks",
+          "exercise": "pallof-press",
+          "name": "Pallof Press",
           "sets": 1,
           "reps": 12,
-          "rest": 90
-        },
-        {
-          "exercise": "l-sit",
-          "name": "L-Sit",
-          "sets": 1,
-          "seconds": 15,
-          "rest": 90
-        },
-        {
-          "exercise": "v-sit-rope-climbs",
-          "name": "V Sit Rope Climbs",
-          "sets": 1,
-          "reps": 12,
-          "rest": 90
+          "rest": 90,
+          "notes": "A band works if there is no cable machine."
         }
       ]
     },
@@ -3996,7 +3995,8 @@
           "name": "Landmine Shoulder Press",
           "sets": 1,
           "reps": 12,
-          "rest": 90
+          "rest": 90,
+          "notes": "No landmine: wedge the bar in a towel-wrapped corner. Skip it if it feels unstable."
         },
         {
           "exercise": "db-elbows-tucked-bench-press",
@@ -4128,62 +4128,61 @@
           "rest": 90
         },
         {
-          "exercise": "trx-reach-row-to-perfect-row",
-          "name": "TRX Reach Row to Perfect Row",
+          "exercise": "db-high-pull",
+          "name": "DB High Pull",
           "sets": 1,
           "reps": 12,
           "rest": 90
         },
         {
-          "exercise": "hyper-y-w-combo",
-          "name": "Hyper Y-W Combo",
+          "exercise": "w-raises",
+          "name": "W Raises",
           "sets": 1,
           "reps": 12,
           "rest": 90
         },
         {
-          "exercise": "db-alt-step-back-curls",
-          "name": "DB Alt. Step Back Curls",
+          "exercise": "db-curls",
+          "name": "DB Curls",
+          "sets": 1,
+          "reps": 12,
+          "rest": 90
+        },
+        {
+          "exercise": "chin-curls",
+          "name": "Chin Curls",
+          "sets": 1,
+          "reps": 12,
+          "rest": 90
+        },
+        {
+          "exercise": "db-spider-curls",
+          "name": "DB Spider Curls",
+          "sets": 1,
+          "reps": 12,
+          "rest": 90
+        },
+        {
+          "exercise": "dead-arm-hang",
+          "name": "Dead Arm Hang",
+          "sets": 1,
+          "seconds": 30,
+          "rest": 90
+        },
+        {
+          "exercise": "hanging-scissors",
+          "name": "Hanging Scissors",
+          "sets": 1,
+          "reps": 12,
+          "rest": 90
+        },
+        {
+          "exercise": "plank-pull",
+          "name": "Plank Pull",
           "sets": 1,
           "reps": 12,
           "rest": 90,
-          "notes": "Each side."
-        },
-        {
-          "exercise": "db-no-mo-curls",
-          "name": "DB No Mo Curls",
-          "sets": 1,
-          "reps": 12,
-          "rest": 90
-        },
-        {
-          "exercise": "3-d-curls",
-          "name": "3-D Curls",
-          "sets": 1,
-          "reps": 12,
-          "rest": 90
-        },
-        {
-          "exercise": "tubing-bicep-curls",
-          "name": "Tubing Bicep Curls",
-          "sets": 1,
-          "reps": 12,
-          "rest": 90
-        },
-        {
-          "exercise": "hanging-leg-raises",
-          "name": "Hanging Leg Raises",
-          "sets": 1,
-          "reps": 12,
-          "rest": 90
-        },
-        {
-          "exercise": "pallof-press",
-          "name": "Pallof Press",
-          "sets": 1,
-          "reps": 12,
-          "rest": 90,
-          "notes": "A band works if there is no cable machine."
+          "notes": "No sled: from a plank, drag a dumbbell or the slamball across under you."
         }
       ]
     },
