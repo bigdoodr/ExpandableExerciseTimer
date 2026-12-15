@@ -1,7 +1,7 @@
 {
  "format": 1,
  "minFormat": 1,
- "revision": "2026-12-14",
+ "revision": "2026-12-15",
  "credits": [
   "free-exercise-db (github.com/yuhonas/free-exercise-db), released into the public domain under the Unlicense"
  ],
@@ -657,8 +657,11 @@
    ]
   },
   {
-   "id": "3-way-lunge",
-   "name": "3-Way Lunge",
+   "id": "3-way-lunges",
+   "name": "3-Way Lunges",
+   "aliases": [
+    "3-Way Lunge"
+   ],
    "pattern": "lunge",
    "primary": [
     "quads",
@@ -669,10 +672,8 @@
     "hamstrings",
     "calves"
    ],
-   "equipment": [
-    "dumbbells"
-   ],
-   "level": null,
+   "equipment": [],
+   "level": "beginner",
    "unilateral": true,
    "cues": [
     "Start in a standing position",
@@ -687,30 +688,13 @@
     "Speed Lunge"
    ],
    "variationOf": null,
-   "video": null,
-   "source": "casey",
-   "apps": [
-    "eet"
-   ]
-  },
-  {
-   "id": "3-way-lunges",
-   "name": "3-Way Lunges",
-   "pattern": "lunge",
-   "primary": [
-    "quads",
-    "glutes"
-   ],
-   "secondary": [
-    "adductors",
-    "hamstrings"
-   ],
-   "equipment": [],
-   "level": "beginner",
-   "unilateral": false,
-   "variationOf": null,
    "video": "/resources/3wayLungesAngle2.mp4",
-   "source": "workoutrandomizer",
+   "source": "casey+workoutrandomizer",
+   "alternatives": [
+    [
+     "dumbbells"
+    ]
+   ],
    "workoutRandomizer": {
     "focusAreas": [
      "Legs"
@@ -1606,6 +1590,12 @@
    "level": null,
    "unilateral": false,
    "variationOf": null,
+   "swaps": [
+    {
+     "to": "db-squats",
+     "when": "no barbell"
+    }
+   ],
    "video": null,
    "source": "casey",
    "apps": [
@@ -1633,6 +1623,12 @@
    "level": null,
    "unilateral": false,
    "variationOf": null,
+   "swaps": [
+    {
+     "to": "db-flat-bench-press",
+     "when": "no barbell"
+    }
+   ],
    "video": null,
    "source": "casey",
    "apps": [
@@ -1657,6 +1653,12 @@
    "level": null,
    "unilateral": false,
    "variationOf": "barbell-curls",
+   "swaps": [
+    {
+     "to": "db-curls",
+     "when": "no barbell"
+    }
+   ],
    "video": null,
    "source": "casey",
    "apps": [
@@ -1684,6 +1686,12 @@
    "level": null,
    "unilateral": false,
    "variationOf": null,
+   "swaps": [
+    {
+     "to": "db-curls",
+     "when": "no barbell"
+    }
+   ],
    "video": null,
    "source": "casey",
    "apps": [
@@ -1709,6 +1717,12 @@
    "level": null,
    "unilateral": false,
    "variationOf": "barbell-rows",
+   "swaps": [
+    {
+     "to": "db-dead-rows",
+     "when": "no barbell"
+    }
+   ],
    "video": null,
    "source": "casey",
    "apps": [
@@ -1741,6 +1755,12 @@
    "level": null,
    "unilateral": false,
    "variationOf": null,
+   "swaps": [
+    {
+     "to": "db-deadlifts",
+     "when": "no barbell"
+    }
+   ],
    "video": null,
    "source": "casey",
    "apps": [
@@ -1763,6 +1783,12 @@
    "level": null,
    "unilateral": false,
    "variationOf": "barbell-curls",
+   "swaps": [
+    {
+     "to": "db-45-incline-drag-curls",
+     "when": "no barbell"
+    }
+   ],
    "video": null,
    "source": "casey",
    "apps": [
@@ -1790,6 +1816,12 @@
    "level": null,
    "unilateral": false,
    "variationOf": null,
+   "swaps": [
+    {
+     "to": "db-hip-thrusts",
+     "when": "no barbell"
+    }
+   ],
    "video": null,
    "source": "casey",
    "apps": [
@@ -1819,6 +1851,12 @@
    "level": null,
    "unilateral": false,
    "variationOf": null,
+   "swaps": [
+    {
+     "to": "db-overhead-press",
+     "when": "no barbell"
+    }
+   ],
    "video": null,
    "source": "casey",
    "apps": [
@@ -1848,6 +1886,12 @@
    "level": null,
    "unilateral": false,
    "variationOf": null,
+   "swaps": [
+    {
+     "to": "db-single-arm-row",
+     "when": "no barbell"
+    }
+   ],
    "video": null,
    "source": "casey",
    "apps": [
@@ -1870,6 +1914,12 @@
    "level": null,
    "unilateral": false,
    "variationOf": null,
+   "swaps": [
+    {
+     "to": "db-shrugs",
+     "when": "no barbell"
+    }
+   ],
    "video": null,
    "source": "casey",
    "apps": [
@@ -1877,8 +1927,11 @@
    ]
   },
   {
-   "id": "bear-crawl",
-   "name": "Bear Crawl",
+   "id": "bear-crawls",
+   "name": "Bear Crawls",
+   "aliases": [
+    "Bear Crawl"
+   ],
    "pattern": "core-stability",
    "primary": [
     "core",
@@ -1886,7 +1939,7 @@
    ],
    "secondary": [],
    "equipment": [],
-   "level": null,
+   "level": "intermediate",
    "unilateral": false,
    "cues": [
     "Start on all fours",
@@ -1895,31 +1948,8 @@
     "Keep hips low and torso steady"
    ],
    "variationOf": null,
-   "video": null,
-   "source": "casey",
-   "apps": [
-    "eet",
-    "bwwr"
-   ]
-  },
-  {
-   "id": "bear-crawls",
-   "name": "Bear Crawls",
-   "pattern": "core-stability",
-   "primary": [
-    "core",
-    "front-delts"
-   ],
-   "secondary": [
-    "quads",
-    "triceps"
-   ],
-   "equipment": [],
-   "level": "intermediate",
-   "unilateral": false,
-   "variationOf": null,
    "video": "/resources/BearCrawls.mp4",
-   "source": "workoutrandomizer",
+   "source": "casey+workoutrandomizer",
    "workoutRandomizer": {
     "focusAreas": [
      "Core",
@@ -2196,36 +2226,6 @@
    "equipment": [],
    "level": null,
    "unilateral": false,
-   "variationOf": null,
-   "video": null,
-   "source": "casey",
-   "apps": [
-    "eet",
-    "bwwr"
-   ]
-  },
-  {
-   "id": "bodyweight-squats",
-   "name": "Bodyweight Squats",
-   "pattern": "squat",
-   "primary": [
-    "hamstrings",
-    "glutes",
-    "quads",
-    "calves"
-   ],
-   "secondary": [],
-   "equipment": [],
-   "level": null,
-   "unilateral": false,
-   "cues": [
-    "Start in a standing position",
-    "Squat down so that your upper legs are parallel with the ground.",
-    "Push up through your legs back up to standing."
-   ],
-   "variations": [
-    "Prisoner Squats"
-   ],
    "variationOf": null,
    "video": null,
    "source": "casey",
@@ -3210,6 +3210,12 @@
    "level": null,
    "unilateral": false,
    "variationOf": "barbell-bench-press",
+   "swaps": [
+    {
+     "to": "db-elbows-tucked-bench-press",
+     "when": "no barbell"
+    }
+   ],
    "video": null,
    "source": "casey",
    "apps": [
@@ -4776,6 +4782,31 @@
     "squeeze calfs and raise legs to full extension"
    ],
    "variationOf": null,
+   "video": null,
+   "source": "casey",
+   "apps": [
+    "eet"
+   ]
+  },
+  {
+   "id": "db-shrugs",
+   "name": "DB Shrugs",
+   "aliases": [
+    "Dumbbell Shrugs"
+   ],
+   "pattern": "shoulder-raise",
+   "primary": [
+    "traps"
+   ],
+   "secondary": [
+    "forearms"
+   ],
+   "equipment": [
+    "dumbbells"
+   ],
+   "level": null,
+   "unilateral": false,
+   "variationOf": "barbell-shrugs",
    "video": null,
    "source": "casey",
    "apps": [
@@ -7292,35 +7323,6 @@
     "Perform two reverse rope jumps",
     "Let the rope stop behind you",
     "Perform a bodyweight squat"
-   ],
-   "variationOf": null,
-   "tags": [
-    "Conditioning"
-   ],
-   "video": null,
-   "source": "casey",
-   "apps": [
-    "eet",
-    "bwwr"
-   ]
-  },
-  {
-   "id": "jump-squats",
-   "name": "Jump Squats",
-   "pattern": "jump",
-   "primary": [
-    "hamstrings",
-    "quads",
-    "glutes",
-    "calves"
-   ],
-   "secondary": [],
-   "equipment": [],
-   "level": null,
-   "unilateral": false,
-   "variations": [
-    "Split Squat Jumps",
-    "Prisoner Jump Squats"
    ],
    "variationOf": null,
    "tags": [
@@ -10839,6 +10841,12 @@
    "level": null,
    "unilateral": false,
    "variationOf": "barbell-deadlifts",
+   "swaps": [
+    {
+     "to": "db-deadlifts",
+     "when": "no barbell"
+    }
+   ],
    "video": null,
    "source": "casey",
    "apps": [
@@ -11138,20 +11146,30 @@
   {
    "id": "squat-jumps",
    "name": "Squat Jumps",
+   "aliases": [
+    "Jump Squats"
+   ],
    "pattern": "jump",
    "primary": [
+    "hamstrings",
     "quads",
-    "glutes"
-   ],
-   "secondary": [
+    "glutes",
     "calves"
    ],
+   "secondary": [],
    "equipment": [],
    "level": "intermediate",
    "unilateral": false,
+   "variations": [
+    "Split Squat Jumps",
+    "Prisoner Jump Squats"
+   ],
    "variationOf": null,
+   "tags": [
+    "Conditioning"
+   ],
    "video": "/resources/squatJumps.mp4",
-   "source": "workoutrandomizer",
+   "source": "casey+workoutrandomizer",
    "workoutRandomizer": {
     "focusAreas": [
      "Legs",
@@ -11376,21 +11394,31 @@
   {
    "id": "squats",
    "name": "Squats",
+   "aliases": [
+    "Bodyweight Squats"
+   ],
    "pattern": "squat",
    "primary": [
-    "quads",
-    "glutes"
-   ],
-   "secondary": [
     "hamstrings",
-    "adductors"
+    "glutes",
+    "quads",
+    "calves"
    ],
+   "secondary": [],
    "equipment": [],
    "level": "beginner",
    "unilateral": false,
+   "cues": [
+    "Start in a standing position",
+    "Squat down so that your upper legs are parallel with the ground.",
+    "Push up through your legs back up to standing."
+   ],
+   "variations": [
+    "Prisoner Squats"
+   ],
    "variationOf": null,
    "video": "/resources/squats.mp4",
-   "source": "workoutrandomizer",
+   "source": "casey+workoutrandomizer",
    "workoutRandomizer": {
     "focusAreas": [
      "Legs"

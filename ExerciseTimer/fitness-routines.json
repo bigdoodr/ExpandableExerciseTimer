@@ -1,7 +1,7 @@
 {
   "format": 1,
   "minFormat": 1,
-  "revision": "2026-12-14.3",
+  "revision": "2026-12-15.1",
   "about": "Routines for Bodyweight WorkoutRandomizer (bwwr) and ExpandableExerciseTimer (eet). Edit by hand, bump the routine's revision when its steps change, then run fitness/_src/check_routines.py.",
   "routines": [
     {
@@ -1031,7 +1031,7 @@
     },
     {
       "id": "perfect-biceps-workout",
-      "revision": 2,
+      "revision": 3,
       "name": "Perfect Biceps Workout",
       "apps": [
         "eet"
@@ -1098,7 +1098,6 @@
           "notes": "To failure, using the stretch reflex."
         },
         {
-          "exercise": "3-d-curls",
           "name": "DB Curl Trifecta",
           "sets": 2,
           "reps": 24,
@@ -1109,7 +1108,7 @@
     },
     {
       "id": "home-workout-a-beginner",
-      "revision": 2,
+      "revision": 3,
       "name": "Home Workout A · Beginner",
       "apps": [
         "eet"
@@ -1147,7 +1146,7 @@
           "link": true
         },
         {
-          "exercise": "jump-squats",
+          "exercise": "squat-jumps",
           "name": "Jump Squats",
           "sets": 1,
           "seconds": 60,
@@ -1415,7 +1414,7 @@
     },
     {
       "id": "home-workout-a-advanced",
-      "revision": 2,
+      "revision": 3,
       "name": "Home Workout A · Advanced",
       "apps": [
         "eet"
@@ -1453,7 +1452,7 @@
           "link": true
         },
         {
-          "exercise": "jump-squats",
+          "exercise": "squat-jumps",
           "name": "Jump Squats",
           "sets": 1,
           "seconds": 60,
@@ -1990,7 +1989,7 @@
     },
     {
       "id": "arnold-s-20-minute-workout",
-      "revision": 2,
+      "revision": 3,
       "name": "Arnold's 20 Minute Workout",
       "apps": [
         "eet"
@@ -2066,7 +2065,7 @@
           "link": true
         },
         {
-          "exercise": "bear-crawl",
+          "exercise": "bear-crawls",
           "name": "Bear Crawl",
           "sets": 1,
           "seconds": 30,
@@ -2887,7 +2886,7 @@
     },
     {
       "id": "sample-bodyweight-circuit",
-      "revision": 1,
+      "revision": 2,
       "name": "Sample: Bodyweight Circuit",
       "apps": [
         "eet"
@@ -2900,7 +2899,7 @@
       "icon": "figure.strengthtraining.functional",
       "steps": [
         {
-          "exercise": "bodyweight-squats",
+          "exercise": "squats",
           "name": "Bodyweight Squats",
           "sets": 1,
           "reps": 15,
