@@ -52,6 +52,15 @@ struct TrainingPlanView: View {
     @State private var history: [CompletedWorkout] = WorkoutHistoryStore.shared.workouts
     @State private var showCreate = false
     @State private var showEndConfirm = false
+    /// A later (or earlier) workout opened from its row's menu, to see its exercises.
+    @State private var previewing: SessionPreview?
+
+    private struct SessionPreview: Identifiable, Hashable {
+        let id: Int
+        let exercises: [Exercise]
+        static func == (a: Self, b: Self) -> Bool { a.id == b.id }
+        func hash(into hasher: inout Hasher) { hasher.combine(id) }
+    }
 
 #if DEBUG
     /// Screenshot mode: the `createPlan` scene opens the New Plan sheet immediately.
@@ -96,6 +105,9 @@ struct TrainingPlanView: View {
             }
         } message: {
             Text("Your logged workouts stay in your history.")
+        }
+        .navigationDestination(item: $previewing) { preview in
+            WorkoutOverviewView(kind: .workout, exercises: preview.exercises)
         }
         .onAppear { history = WorkoutHistoryStore.shared.workouts }
     }
@@ -257,11 +269,17 @@ struct TrainingPlanView: View {
                 Text(dateLabel(session.date)).font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
-            if !isDone && !isNext {
+            if !isNext {
                 Menu {
-                    Button("Start This Workout", systemImage: "play.fill") {
+                    Button("Preview Exercises", systemImage: "list.bullet.rectangle") {
                         let exercises = plan.exercises(for: session) { WorkoutHistoryStore.shared.lastPerformance(of: $0) }
-                        start(plan: plan, session: session, exercises: exercises)
+                        previewing = SessionPreview(id: session.index, exercises: exercises)
+                    }
+                    if !isDone {
+                        Button("Start This Workout", systemImage: "play.fill") {
+                            let exercises = plan.exercises(for: session) { WorkoutHistoryStore.shared.lastPerformance(of: $0) }
+                            start(plan: plan, session: session, exercises: exercises)
+                        }
                     }
                 } label: {
                     Image(systemName: "ellipsis").foregroundStyle(.secondary)
