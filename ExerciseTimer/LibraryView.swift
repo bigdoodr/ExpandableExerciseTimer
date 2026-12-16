@@ -191,7 +191,10 @@ struct LibraryView: View {
         } label: {
             Label("Filter", systemImage: filtersActive ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
         }
+#if os(iOS)
+        // Keep the menu open while toggling several filters (not available on macOS).
         .menuActionDismissBehavior(.disabled)
+#endif
         .help("Filter by equipment and show cues")
     }
 
