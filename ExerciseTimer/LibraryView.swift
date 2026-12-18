@@ -309,6 +309,14 @@ struct ExerciseDetailView: View {
 
     var body: some View {
         List {
+#if os(macOS)
+            // The Mac's window toolbar holds the tabs, so the navigation title doesn't show.
+            // Put the exercise's name at the top of the page instead.
+            Text(entry.name)
+                .font(.title2.bold())
+                .listRowSeparator(.hidden)
+                .accessibilityAddTraits(.isHeader)
+#endif
             videoSection
             Section {
                 if !entry.primary.isEmpty {
