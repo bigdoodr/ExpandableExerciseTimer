@@ -111,6 +111,7 @@ struct SettingsView: View {
                     }
                 }
             }
+            .groupedFormOnMac()
             .navigationTitle("Settings")
 #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -121,9 +122,7 @@ struct SettingsView: View {
                 }
             }
         }
-#if os(macOS)
-        .frame(minWidth: 460, minHeight: 520)
-#endif
+        .macSheetSize(minWidth: 520, minHeight: 600)
     }
 
     // MARK: Plan-day reminders

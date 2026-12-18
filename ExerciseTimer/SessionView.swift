@@ -870,6 +870,7 @@ struct WeightEditorSheet: View {
                     .frame(maxWidth: 120)
                 }
             }
+            .groupedFormOnMac()
             .navigationTitle("Adjust Weight")
 #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -890,6 +891,7 @@ struct WeightEditorSheet: View {
             }
         }
         .presentationDetents([.medium])
+        .macSheetSize(minWidth: 420, minHeight: 220)
     }
 }
 
@@ -916,6 +918,7 @@ struct RepsEditorSheet: View {
 #endif
                 }
             }
+            .groupedFormOnMac()
             .navigationTitle("Adjust Target Reps")
 #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -939,6 +942,7 @@ struct RepsEditorSheet: View {
             }
         }
         .presentationDetents([.medium])
+        .macSheetSize(minWidth: 420, minHeight: 220)
     }
 }
 
@@ -962,6 +966,7 @@ struct SwapExerciseSheet: View {
                     Text("Only this session changes — your saved routine keeps \(currentName). Sets, reps and weight stay the same; adjust them from the session screen if needed.")
                 }
             }
+            .groupedFormOnMac()
             .navigationTitle("Swap \(kind.itemName)")
 #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -975,6 +980,7 @@ struct SwapExerciseSheet: View {
             }
         }
         .presentationDetents([.medium])
+        .macSheetSize(minWidth: 420, minHeight: 220)
     }
 }
 

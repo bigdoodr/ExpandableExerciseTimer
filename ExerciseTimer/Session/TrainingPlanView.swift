@@ -339,6 +339,7 @@ struct CreatePlanView: View {
                     DatePicker("Start", selection: $options.startDate, displayedComponents: .date)
                 }
             }
+            .groupedFormOnMac()
 #if DEBUG
             .captureID("createPlan.form")
 #endif
@@ -357,6 +358,7 @@ struct CreatePlanView: View {
                 }
             }
         }
+        .macSheetSize(minWidth: 540, minHeight: 680)
     }
 
     @ViewBuilder
