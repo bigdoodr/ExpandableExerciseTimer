@@ -119,4 +119,22 @@ struct HistoryMergeTests {
         local.deleteAll()
         #expect(deleted == [a.id])
     }
+
+    @Test func deletingOnePlanWorkoutReopensItsSession() {
+        let plan = PlanGenerator.make(.init(startDate: day(0)))
+        let local = store()
+        var deleted: [UUID] = []
+        local.didDelete = { deleted.append(contentsOf: $0) }
+        let real = logged(plan, index: 0, at: day(0, hour: 18))
+        let test = logged(plan, index: 1, at: day(2, hour: 18))
+        local.add(real)
+        local.add(test)
+
+        local.delete(ids: [test.id])
+        #expect(local.workouts.map(\.id) == [real.id])
+        #expect(deleted == [test.id])                       // passed on to iCloud sync
+        #expect(plan.completedIndices(in: local.workouts) == [0])
+        local.delete(ids: [UUID()])                         // unknown id: nothing to report
+        #expect(deleted == [test.id])
+    }
 }

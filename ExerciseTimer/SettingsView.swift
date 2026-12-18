@@ -76,7 +76,11 @@ struct SettingsView: View {
                 Section(footer: Text(sync.isEnabled
                                      ? "Logged sets power \"Last time\" and progression suggestions. Synced with iCloud."
                                      : "Logged sets power \"Last time\" and progression suggestions. Stored only on this device.")) {
-                    LabeledContent("Workouts Logged", value: "\(historyCount)")
+                    NavigationLink {
+                        WorkoutHistoryView(onDelete: { historyCount = WorkoutHistoryStore.shared.workouts.count })
+                    } label: {
+                        LabeledContent("Workout History", value: "\(historyCount) logged")
+                    }
                     Button("Clear Workout History", role: .destructive) { showClearHistoryConfirm = true }
                         .disabled(historyCount == 0)
                 }

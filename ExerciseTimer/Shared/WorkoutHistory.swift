@@ -181,6 +181,16 @@ final class WorkoutHistoryStore {
         didDelete?(ids)
     }
 
+    /// Deletes chosen workouts on this device (Settings > Workout History). With iCloud sync on,
+    /// `didDelete` passes the ids on so they're deleted on the other devices too.
+    func delete(ids: Set<UUID>) {
+        let removed = workouts.filter { ids.contains($0.id) }.map(\.id)
+        guard !removed.isEmpty else { return }
+        workouts.removeAll { ids.contains($0.id) }
+        trimAndPersist()
+        didDelete?(removed)
+    }
+
     /// Adds workouts logged on another device. Ones already here (same id) are skipped, and the
     /// list stays in date order so "last time" keeps finding the newest session. Returns whether
     /// anything changed. Doesn't call `didAdd`: these came from the cloud, not from this device.
