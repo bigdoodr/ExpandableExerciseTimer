@@ -497,47 +497,113 @@ private struct BrowseRoutinesRow: View {
     }
 }
 
-/// Lists the routines Casey adds to the website's routine file. Tap one to see its exercises
-/// and load it; tap Add to copy it into My Workouts (or My Timers), filed under its series.
+/// Lists the routines Casey adds to the website's routine file, grouped by series. Tap one to
+/// see its exercises and load it; tap Add to copy it into My Workouts (or My Timers), filed under
+/// its series, or Add Entire Series to copy every routine in the series at once.
 /// Routines already built into the app aren't listed here.
 private struct BrowseRoutinesView: View {
     @Binding var savedRoutines: [Routine]
     let onLoad: (PreloadedRoutine) -> Void
     @State private var feed = RoutineFeed.shared
 
+    private struct SeriesGroup: Identifiable {
+        /// The series name, or nil for routines in no series.
+        let series: String?
+        let routines: [FeedRoutine]
+        var id: String { series ?? "" }
+    }
+
+    /// Series in the file's order, then the routines that aren't in one.
+    private var groups: [SeriesGroup] {
+        var order: [String] = []
+        var bySeries: [String: [FeedRoutine]] = [:]
+        var standalone: [FeedRoutine] = []
+        for entry in feed.browsable {
+            if let series = entry.series {
+                if bySeries[series] == nil { order.append(series) }
+                bySeries[series, default: []].append(entry)
+            } else {
+                standalone.append(entry)
+            }
+        }
+        var out = order.map { SeriesGroup(series: $0, routines: bySeries[$0] ?? []) }
+        if !standalone.isEmpty { out.append(SeriesGroup(series: nil, routines: standalone)) }
+        return out
+    }
+
+    private func isAdded(_ entry: FeedRoutine) -> Bool {
+        savedRoutines.contains { $0.feedID == entry.id }
+    }
+
     var body: some View {
+        let groups = groups
         List {
             if feed.browsable.isEmpty {
                 Text("Routines added on the website show up here. Pull down to check for new ones.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
-            ForEach(feed.browsable) { entry in
-                if let preview = PreloadedRoutine(feed: entry) {
-                    HStack {
-                        NavigationLink {
-                            PreloadedRoutineDetailView(routine: preview, onLoad: onLoad)
-                        } label: {
-                            PreloadedRoutineRow(routine: preview)
-                        }
-                        if savedRoutines.contains(where: { $0.feedID == entry.id }) {
-                            Image(systemName: "checkmark")
-                                .foregroundStyle(.secondary)
-                                .accessibilityLabel("Added")
-                        } else {
-                            Button("Add") {
-                                feed.add(entry, to: &savedRoutines)
-                            }
-                            .buttonStyle(.bordered)
-                            .accessibilityLabel("Add \(entry.name)")
-                        }
+            ForEach(groups) { group in
+                Section {
+                    if group.series != nil, group.routines.count > 1 {
+                        seriesAddRow(group)
                     }
+                    ForEach(group.routines) { entry in
+                        routineRow(entry)
+                    }
+                } header: {
+                    Text(group.series ?? (groups.count > 1 ? "Other Routines" : "Routines"))
                 }
             }
         }
         .navigationTitle("Browse Routines")
         .refreshable {
             await feed.refresh(force: true)
+        }
+    }
+
+    @ViewBuilder
+    private func seriesAddRow(_ group: SeriesGroup) -> some View {
+        let remaining = group.routines.filter { !isAdded($0) }
+        if remaining.isEmpty {
+            Label("Whole series added", systemImage: "checkmark.circle.fill")
+                .foregroundStyle(.secondary)
+        } else {
+            Button {
+                for entry in remaining {
+                    feed.add(entry, to: &savedRoutines)
+                }
+            } label: {
+                Label(remaining.count == group.routines.count
+                      ? "Add Entire Series (\(group.routines.count) routines)"
+                      : "Add the Other \(remaining.count) in This Series",
+                      systemImage: "plus.rectangle.on.folder")
+            }
+            .accessibilityLabel("Add every routine in \(group.series ?? "this series")")
+        }
+    }
+
+    @ViewBuilder
+    private func routineRow(_ entry: FeedRoutine) -> some View {
+        if let preview = PreloadedRoutine(feed: entry) {
+            HStack {
+                NavigationLink {
+                    PreloadedRoutineDetailView(routine: preview, onLoad: onLoad)
+                } label: {
+                    PreloadedRoutineRow(routine: preview)
+                }
+                if isAdded(entry) {
+                    Image(systemName: "checkmark")
+                        .foregroundStyle(.secondary)
+                        .accessibilityLabel("Added")
+                } else {
+                    Button("Add") {
+                        feed.add(entry, to: &savedRoutines)
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityLabel("Add \(entry.name)")
+                }
+            }
         }
     }
 }
@@ -617,7 +683,11 @@ private struct PreloadedRoutineDetailView: View {
 
                     ForEach(Array(routine.exercises.enumerated()), id: \.offset) { index, exercise in
                         let displaySets = routine.exercises.roundCount(for: routine.exercises.supersetGroupRange(containing: index))
-                        PreloadedExerciseRow(index: index, exercise: exercise, displaySets: displaySets, accentColor: routine.accentColor)
+                        LibraryEntryLink(exercise: exercise) {
+                            PreloadedExerciseRow(index: index, exercise: exercise, displaySets: displaySets, accentColor: routine.accentColor,
+                                                 inLibrary: ExerciseDatabase.shared.entry(for: exercise) != nil)
+                        }
+                        .buttonStyle(.plain)
                     }
                 }
 
@@ -651,6 +721,8 @@ private struct PreloadedExerciseRow: View {
     /// Sets to display: a lone exercise's own `sets`, or its superset chain's round count.
     let displaySets: Int
     let accentColor: Color
+    /// True when the row opens the exercise's Library entry, so it shows a chevron.
+    var inLibrary = false
 
     private var repsLabel: String {
         guard !exercise.isTimeBased else {
@@ -694,7 +766,15 @@ private struct PreloadedExerciseRow: View {
                 .font(.subheadline)
                 .fontWeight(.medium)
                 .foregroundStyle(accentColor)
+
+            if inLibrary {
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+                    .padding(.top, 3)
+            }
         }
+        .contentShape(Rectangle())
         .padding(.vertical, 6)
         .padding(.horizontal, 10)
         .background(exercise.isSupersetContinuation ? accentColor.opacity(0.08) : Color.gray.opacity(0.06))

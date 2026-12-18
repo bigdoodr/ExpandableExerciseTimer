@@ -2,7 +2,8 @@ import SwiftUI
 
 /// A Fitness+-style preview of the whole session: blocks in order, supersets grouped into one
 /// card, each exercise's target and (for workouts) what you did last time. Shown from the builder
-/// before starting, and as a sheet mid-session with your position marked.
+/// before starting, and as a sheet mid-session with your position marked. An exercise that's in
+/// the exercise database opens its Library entry.
 struct WorkoutOverviewView: View {
     let kind: SessionKind
     let exercises: [Exercise]
@@ -29,7 +30,9 @@ struct WorkoutOverviewView: View {
                 let block = plan.blocks[b]
                 Section {
                     ForEach(Array(block.exerciseRange), id: \.self) { i in
-                        exerciseRow(i, block: block)
+                        LibraryEntryLink(exercise: exercises[i]) {
+                            exerciseRow(i, block: block)
+                        }
                     }
                 } header: {
                     HStack {
