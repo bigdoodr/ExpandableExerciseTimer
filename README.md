@@ -15,6 +15,8 @@ Features
 - 4-Week Plans - Progressive plans built from your goal, days and equipment, or from built-in programs; each session adapts to what you logged
 - Workout Preview - See the whole session block by block, with an estimated time, before you start
 - Swap / Skip / Add Mid-Workout - Change plans on the fly when equipment is taken
+- Plan Day Reminders - An optional notification on each day your plan has a workout, at the time you choose
+- iCloud Sync - Optionally keep logged workouts and your plan the same on every iPhone, iPad and Mac, so you pick up where you left off
 
 ## Use Cases
 
@@ -44,7 +46,11 @@ Expandable Exercise Timer does not transmit any data to the developer or to any 
 
 **Workout routines.** Your custom exercise routines are stored locally on your device using standard iOS storage, and are only included in iCloud/device backups you've configured yourself. They are not sent to the developer or any third party.
 
-**Workout history.** Sets you log (exercise name, reps, weight, timing) are kept in a file on your device so the app can show "last time" and suggest progression. It's never sent anywhere, and you can clear it in Settings.
+**Workout history and plans.** Sets you log (exercise name, reps, weight, timing) and your 4-week plan are kept in files on your device so the app can show "last time", suggest progression and track the plan. You can clear history in Settings.
+
+**iCloud sync (optional, off by default).** If you turn on Sync with iCloud in Settings, your logged workouts and your plan are also saved to your own private iCloud database (Apple CloudKit), so your other devices signed in to the same Apple Account can read them. Only your Apple Account can see that data; the developer has no access to it. Turning sync off stops it; clearing history with sync on clears it on all your devices.
+
+**Reminders.** Plan Day Reminders are scheduled locally on your device. Nothing is sent to a server.
 
 **Watch connectivity.** Data exchanged between the iPhone and Watch apps (timer state, heart rate readings) stays on your paired devices via Apple's WatchConnectivity framework and is never transmitted externally.
 

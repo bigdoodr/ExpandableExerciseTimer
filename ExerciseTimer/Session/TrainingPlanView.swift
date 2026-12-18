@@ -52,6 +52,8 @@ struct TrainingPlanView: View {
     @State private var history: [CompletedWorkout] = WorkoutHistoryStore.shared.workouts
     @State private var showCreate = false
     @State private var showEndConfirm = false
+    /// Watched so a plan or workouts arriving from iCloud show up without leaving the tab.
+    private let sync = CloudSync.shared
 
 #if DEBUG
     /// Screenshot mode: the `createPlan` scene opens the New Plan sheet immediately.
@@ -98,6 +100,10 @@ struct TrainingPlanView: View {
             Text("Your logged workouts stay in your history.")
         }
         .onAppear { history = WorkoutHistoryStore.shared.workouts }
+        .onChange(of: sync.dataRevision) { _, _ in
+            plan = TrainingPlanStore.shared.plan
+            history = WorkoutHistoryStore.shared.workouts
+        }
     }
 
     // MARK: Empty
