@@ -13,30 +13,44 @@ struct WorkoutHistoryView: View {
     private let plan = TrainingPlanStore.shared.plan
 
     var body: some View {
-        List {
-            if workouts.isEmpty {
-                Text("No workouts logged yet.").foregroundStyle(.secondary)
-            } else {
-                Section {
-                    ForEach(workouts) { workout in
-                        row(workout)
-                            .swipeActions(edge: .trailing) {
-                                Button("Delete", systemImage: "trash", role: .destructive) { delete([workout.id]) }
-                            }
-                            .contextMenu {
-                                Button("Delete", systemImage: "trash", role: .destructive) { delete([workout.id]) }
-                            }
-                    }
-                } footer: {
-                    Text(sync.isEnabled
-                         ? "Deleting a workout removes it on all your devices that sync with iCloud. A deleted Plan workout counts as not done again."
-                         : "Deleting a workout removes it from this device. A deleted Plan workout counts as not done again.")
+        // On the Mac a List cuts section footers to one line and leaves an empty band above the
+        // first row, so use the same grouped Form as Settings there. iPhone and iPad keep the List.
+#if os(macOS)
+        Form { content }
+            .groupedFormOnMac()
+            .navigationTitle("Workout History")
+            .onChange(of: sync.dataRevision) { _, _ in reload() }
+#else
+        List { content }
+            .navigationTitle("Workout History")
+            .onChange(of: sync.dataRevision) { _, _ in reload() }
+#endif
+    }
+
+    private func reload() {
+        workouts = WorkoutHistoryStore.shared.workouts.reversed()
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if workouts.isEmpty {
+            Text("No workouts logged yet.").foregroundStyle(.secondary)
+        } else {
+            Section {
+                ForEach(workouts) { workout in
+                    row(workout)
+                        .swipeActions(edge: .trailing) {
+                            Button("Delete", systemImage: "trash", role: .destructive) { delete([workout.id]) }
+                        }
+                        .contextMenu {
+                            Button("Delete", systemImage: "trash", role: .destructive) { delete([workout.id]) }
+                        }
                 }
+            } footer: {
+                Text(sync.isEnabled
+                     ? "Deleting a workout removes it on all your devices that sync with iCloud. A deleted Plan workout counts as not done again."
+                     : "Deleting a workout removes it from this device. A deleted Plan workout counts as not done again.")
             }
-        }
-        .navigationTitle("Workout History")
-        .onChange(of: sync.dataRevision) { _, _ in
-            workouts = WorkoutHistoryStore.shared.workouts.reversed()
         }
     }
 
