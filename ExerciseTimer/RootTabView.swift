@@ -155,6 +155,8 @@ struct RootTabView: View {
             // Screenshot mode shows fixed data; don't reach the network.
             if ScreenshotMode.isActive { return }
 #endif
+            // iCloud sync (when turned on) and Plan-day reminders follow history and plan changes from here on.
+            CloudSync.shared.start()
             await RoutineFeed.shared.refresh()
             await ExerciseDatabase.shared.refresh()
         }
@@ -164,6 +166,9 @@ struct RootTabView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 checkPendingRoutine()
+                // Pick up workouts logged on another device, and keep reminders in step with the plan.
+                Task { await CloudSync.shared.syncNow() }
+                PlanReminders.reschedule()
 #if os(iOS) && canImport(HealthKit)
 #if DEBUG
                 // No Health permission prompt over a screenshot.

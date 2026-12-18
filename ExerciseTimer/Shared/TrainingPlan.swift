@@ -361,8 +361,14 @@ final class TrainingPlanStore {
         }
     }
 
-    func save(_ plan: TrainingPlan?) {
+    /// Told whenever a plan is created or ended on this device (not when sync applies one from
+    /// another device). Only the app sets it, on `shared`.
+    var didChange: ((TrainingPlan?) -> Void)?
+
+    /// `notify: false` is for iCloud sync applying a plan from another device.
+    func save(_ plan: TrainingPlan?, notify: Bool = true) {
         self.plan = plan
+        defer { if notify { didChange?(plan) } }
         if let plan, let data = try? JSONEncoder().encode(plan) {
             try? data.write(to: url, options: .atomic)
         } else {

@@ -161,17 +161,63 @@ final class WorkoutHistoryStore {
         }
     }
 
+    /// Told about every workout `add` keeps and every id `deleteAll` removes, so iCloud sync and
+    /// Plan reminders can follow along. Only the app sets these, on `shared`; tests leave them nil.
+    var didAdd: ((CompletedWorkout) -> Void)?
+    var didDelete: (([UUID]) -> Void)?
+
     func add(_ workout: CompletedWorkout) {
         // Nothing was actually done — don't let an accidental start/cancel clutter history.
         guard workout.records.contains(where: { !$0.skipped }) else { return }
         workouts.append(workout)
-        if workouts.count > Self.maxWorkouts { workouts.removeFirst(workouts.count - Self.maxWorkouts) }
-        if let data = try? JSONEncoder().encode(workouts) { try? data.write(to: url, options: .atomic) }
+        trimAndPersist()
+        didAdd?(workout)
     }
 
     func deleteAll() {
+        let ids = workouts.map(\.id)
         workouts = []
         try? FileManager.default.removeItem(at: url)
+        didDelete?(ids)
+    }
+
+    /// Deletes chosen workouts on this device (Settings > Workout History). With iCloud sync on,
+    /// `didDelete` passes the ids on so they're deleted on the other devices too.
+    func delete(ids: Set<UUID>) {
+        let removed = workouts.filter { ids.contains($0.id) }.map(\.id)
+        guard !removed.isEmpty else { return }
+        workouts.removeAll { ids.contains($0.id) }
+        trimAndPersist()
+        didDelete?(removed)
+    }
+
+    /// Adds workouts logged on another device. Ones already here (same id) are skipped, and the
+    /// list stays in date order so "last time" keeps finding the newest session. Returns whether
+    /// anything changed. Doesn't call `didAdd`: these came from the cloud, not from this device.
+    @discardableResult
+    func merge(_ incoming: [CompletedWorkout]) -> Bool {
+        let known = Set(workouts.map(\.id))
+        let new = incoming.filter { !known.contains($0.id) }
+        guard !new.isEmpty else { return false }
+        workouts.append(contentsOf: new)
+        workouts.sort { $0.date < $1.date }
+        trimAndPersist()
+        return true
+    }
+
+    /// Removes workouts another device cleared. Returns whether anything changed.
+    @discardableResult
+    func remove(ids: Set<UUID>) -> Bool {
+        let before = workouts.count
+        workouts.removeAll { ids.contains($0.id) }
+        guard workouts.count != before else { return false }
+        trimAndPersist()
+        return true
+    }
+
+    private func trimAndPersist() {
+        if workouts.count > Self.maxWorkouts { workouts.removeFirst(workouts.count - Self.maxWorkouts) }
+        if let data = try? JSONEncoder().encode(workouts) { try? data.write(to: url, options: .atomic) }
     }
 
     /// Most recent session containing this exercise — matched by id first (same routine), then by name.

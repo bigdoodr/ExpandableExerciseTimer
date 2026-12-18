@@ -1,0 +1,110 @@
+import Foundation
+import UserNotifications
+
+// MARK: - Plan-day reminders
+//
+// An optional local notification on each day the active 4-week plan has a workout, at a time the
+// person picks in Settings. Everything is scheduled on-device with one-shot calendar triggers (a
+// plan has at most 28 sessions, well under the 64 pending-notification limit), and rescheduled
+// whenever something that changes the answer happens: the setting, a new or ended plan, a logged
+// workout, a sync from another device, or the app coming to the foreground.
+//
+// Which workout a reminder names follows the same rule as "Up Next": sessions are done in order and
+// dates are a guide, so the first upcoming plan day names the first session not done yet, the second
+// names the second, and so on. A day whose session is already done gets no reminder, and neither
+// does today once a plan workout has been logged today.
+
+enum PlanReminders {
+    static let enabledKey = "planRemindersEnabled"
+    /// Minutes after midnight, local time.
+    static let timeKey = "planReminderMinutes"
+    static let defaultMinutes = 8 * 60
+    static let identifierPrefix = "planReminder."
+
+    struct Reminder: Equatable {
+        var identifier: String
+        var fireDate: Date
+        var title: String
+        var body: String
+    }
+
+    /// The reminders to have pending right now. Pure, so it can be tested with a fixed clock.
+    static func upcoming(plan: TrainingPlan, history: [CompletedWorkout], minutesAfterMidnight: Int,
+                         now: Date, calendar: Calendar = .current) -> [Reminder] {
+        let sessions = plan.sessions(calendar: calendar)
+        let done = plan.completedIndices(in: history)
+        let notDone = sessions.filter { !done.contains($0.index) }
+        let trainedToday = history.contains {
+            $0.planSession?.planID == plan.id && calendar.isDate($0.date, inSameDayAs: now)
+        }
+        let minutes = min(max(minutesAfterMidnight, 0), 24 * 60 - 1)
+
+        let days: [(session: PlannedSession, fire: Date)] = notDone.compactMap { session in
+            guard let fire = calendar.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: session.date),
+                  fire > now else { return nil }
+            if trainedToday && calendar.isDate(session.date, inSameDayAs: now) { return nil }
+            return (session, fire)
+        }
+
+        return days.enumerated().map { k, day in
+            // The k-th plan day still ahead gets the k-th session not done yet.
+            let session = notDone[min(k, notDone.count - 1)]
+            let workoutName = plan.workouts.indices.contains(session.workoutIndex)
+                ? plan.workouts[session.workoutIndex].name : "Workout"
+            return Reminder(identifier: "\(identifierPrefix)\(plan.id.uuidString).\(day.session.index)",
+                            fireDate: day.fire,
+                            title: "Plan day: \(workoutName)",
+                            body: "Week \(session.week) of \(plan.weeks) · \(plan.name). Open the Plan tab when you're ready.")
+        }
+    }
+
+    /// Replaces every pending plan reminder with the current set (none when the setting is off or
+    /// there's no plan). Safe to call often.
+    static func reschedule() {
+#if DEBUG
+        if ScreenshotMode.isActive { return }
+#endif
+        let defaults = AppDefaults.store
+        let enabled = defaults.bool(forKey: enabledKey)
+        let minutes = defaults.object(forKey: timeKey) as? Int ?? defaultMinutes
+        let reminders: [Reminder]
+        if enabled, let plan = TrainingPlanStore.shared.plan {
+            reminders = upcoming(plan: plan, history: WorkoutHistoryStore.shared.workouts,
+                                 minutesAfterMidnight: minutes, now: Date())
+        } else {
+            reminders = []
+        }
+
+        Task {
+            let center = UNUserNotificationCenter.current()
+            let pending = await center.pendingNotificationRequests()
+            let stale = pending.map(\.identifier).filter { $0.hasPrefix(identifierPrefix) }
+            center.removePendingNotificationRequests(withIdentifiers: stale)
+            for reminder in reminders {
+                let content = UNMutableNotificationContent()
+                content.title = reminder.title
+                content.body = reminder.body
+                content.sound = .default
+                let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: reminder.fireDate)
+                let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
+                try? await center.add(UNNotificationRequest(identifier: reminder.identifier, content: content, trigger: trigger))
+            }
+        }
+    }
+
+    /// Asks for permission to notify. Returns false if the person said no (now or earlier).
+    static func requestPermission() async -> Bool {
+        let center = UNUserNotificationCenter.current()
+        let settings = await center.notificationSettings()
+        switch settings.authorizationStatus {
+        case .authorized, .provisional: return true
+        case .denied: return false
+        default: return (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
+        }
+    }
+
+    /// Whether notifications are currently turned off for the app in system Settings.
+    static func isDenied() async -> Bool {
+        await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .denied
+    }
+}

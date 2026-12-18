@@ -62,6 +62,9 @@ struct TrainingPlanView: View {
         func hash(into hasher: inout Hasher) { hasher.combine(id) }
     }
 
+    /// Watched so a plan or workouts arriving from iCloud show up without leaving the tab.
+    private let sync = CloudSync.shared
+
 #if DEBUG
     /// Screenshot mode: the `createPlan` scene opens the New Plan sheet immediately.
     init(savedRoutines: [Routine], onStart: @escaping (RoutineLoadRequest) -> Void) {
@@ -110,6 +113,10 @@ struct TrainingPlanView: View {
             WorkoutOverviewView(kind: .workout, exercises: preview.exercises)
         }
         .onAppear { history = WorkoutHistoryStore.shared.workouts }
+        .onChange(of: sync.dataRevision) { _, _ in
+            plan = TrainingPlanStore.shared.plan
+            history = WorkoutHistoryStore.shared.workouts
+        }
     }
 
     // MARK: Empty
@@ -351,6 +358,7 @@ struct CreatePlanView: View {
                     DatePicker("Start", selection: $options.startDate, displayedComponents: .date)
                 }
             }
+            .groupedFormOnMac()
 #if DEBUG
             .captureID("createPlan.form")
 #endif
@@ -369,6 +377,7 @@ struct CreatePlanView: View {
                 }
             }
         }
+        .macSheetSize(minWidth: 540, minHeight: 680)
     }
 
     @ViewBuilder
