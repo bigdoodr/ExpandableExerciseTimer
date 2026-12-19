@@ -1,3 +1,4 @@
+import FitnessData
 import SwiftUI
 
 /// The reorderable, swipeable list of exercises/intervals plus its "Add" row — shared by the
@@ -118,6 +119,8 @@ struct ExerciseEntryView: View {
     /// True when the *next* exercise in the list continues a superset with this one — meaning this exercise has no rest of its own.
     var isSupersetAnchor: Bool = false
     @State private var isExpanded = false
+    /// The database exercise whose instructions and video are showing in a sheet.
+    @State private var showingDetail: ExerciseEntry?
     /// Text buffer backing the weight field. Kept separate from `exercise.weight` so the default
     /// "0" can be cleared outright on focus instead of having typed digits append to it (e.g. "025").
     @State private var weightText: String = ""
@@ -138,6 +141,59 @@ struct ExerciseEntryView: View {
     /// Renders a weight value the same way whether it's a whole number or has a fractional part.
     private func formattedWeight(_ value: Double) -> String {
         value.truncatingRemainder(dividingBy: 1) == 0 ? "\(Int(value))" : String(format: "%.1f", value)
+    }
+
+    /// The exercise database's entry for this exercise, when it has one (never for Timers).
+    private var libraryEntry: ExerciseEntry? {
+        guard kind == .workout else { return nil }
+        return ExerciseDatabase.shared.entry(for: exercise)
+    }
+
+    /// Opens the exercise's instructions and video without going through Preview. Its own
+    /// borderless button, so it takes the tap instead of the header's expand gesture.
+    @ViewBuilder
+    private var infoButton: some View {
+        if let entry = libraryEntry {
+            Button {
+                showingDetail = entry
+            } label: {
+                Image(systemName: "info.circle")
+                    .font(.title3)
+                    .foregroundStyle(.blue)
+                    .frame(minWidth: 32, minHeight: 32)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel("How to do \(entry.name)")
+        }
+    }
+
+    /// Top of the expanded settings: the same instructions and video, for when the title is
+    /// tapped to find them.
+    @ViewBuilder
+    private var howToRow: some View {
+        if let entry = libraryEntry {
+            Button {
+                showingDetail = entry
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "play.rectangle")
+                    Text(entry.video != nil ? "Instructions & Video" : "Instructions")
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.blue)
+                .padding(.vertical, 10)
+                .padding(.horizontal, 12)
+                .background(Color.blue.opacity(0.1))
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+        }
     }
 
     @ViewBuilder
@@ -163,6 +219,7 @@ struct ExerciseEntryView: View {
                     Text(exercise.name.isEmpty ? kind.newItemPlaceholder : exercise.name)
                         .font(.headline)
                     Spacer()
+                    infoButton
                 }
                 .foregroundStyle(.primary)
                 .padding()
@@ -183,6 +240,7 @@ struct ExerciseEntryView: View {
                 Text(exercise.name.isEmpty ? kind.newItemPlaceholder : exercise.name)
                     .font(.headline)
                 Spacer()
+                infoButton
             }
             .foregroundStyle(.primary)
             .padding()
@@ -203,6 +261,8 @@ struct ExerciseEntryView: View {
             
             if isExpanded {
                 VStack(alignment: .leading, spacing: 16) {
+                    howToRow
+
                     VStack(alignment: .leading, spacing: 8) {
                         Text(kind.itemNameFieldLabel)
                             .font(.subheadline)
@@ -411,6 +471,17 @@ struct ExerciseEntryView: View {
             }
         }
         .padding(.horizontal)
+        .sheet(item: $showingDetail) { entry in
+            NavigationStack {
+                ExerciseDetailView(entry: entry)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { showingDetail = nil }
+                        }
+                    }
+            }
+            .macSheetSize(minWidth: 520, minHeight: 640)
+        }
     }
 }
 
