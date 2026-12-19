@@ -138,3 +138,12 @@ struct HistoryMergeTests {
         #expect(deleted == [test.id])
     }
 }
+
+@MainActor
+struct PlanNameTests {
+    @Test func longRotationsGetAShortDefaultName() {
+        #expect(PlanGenerator.defaultName(for: ["Push"]) == "Push")
+        #expect(PlanGenerator.defaultName(for: ["Upper", "Lower"]) == "Upper / Lower")
+        #expect(PlanGenerator.defaultName(for: ["Day 1: Push", "Day 2: Pull", "Day 3: Legs"]) == "Day 1: Push + 2 more")
+    }
+}

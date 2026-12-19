@@ -52,6 +52,8 @@ struct TrainingPlanView: View {
     @State private var history: [CompletedWorkout] = WorkoutHistoryStore.shared.workouts
     @State private var showCreate = false
     @State private var showEndConfirm = false
+    @State private var showRename = false
+    @State private var draftName = ""
     /// A later (or earlier) workout opened from its row's menu, to see its exercises.
     @State private var previewing: SessionPreview?
 
@@ -87,6 +89,7 @@ struct TrainingPlanView: View {
             if plan != nil {
                 ToolbarItem(placement: .primaryAction) {
                     Menu {
+                        Button("Rename Plan…", systemImage: "pencil") { beginRename() }
                         Button("New Plan…", systemImage: "plus") { showCreate = true }
                         Button("End Plan", systemImage: "xmark.circle", role: .destructive) { showEndConfirm = true }
                     } label: {
@@ -108,6 +111,11 @@ struct TrainingPlanView: View {
             }
         } message: {
             Text("Your logged workouts stay in your history.")
+        }
+        .alert("Rename Plan", isPresented: $showRename) {
+            TextField("Plan Name", text: $draftName)
+            Button("Cancel", role: .cancel) {}
+            Button("Save") { saveRename() }
         }
         .navigationDestination(item: $previewing) { preview in
             WorkoutOverviewView(kind: .workout, exercises: preview.exercises)
@@ -166,7 +174,15 @@ struct TrainingPlanView: View {
         List {
             Section {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(plan.name).font(.title3.bold())
+                    Button(action: beginRename) {
+                        Text(plan.name)
+                            .font(.title3.bold())
+                            .foregroundStyle(.primary)
+                            .multilineTextAlignment(.leading)
+                            .lineLimit(3)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Renames the plan")
                     if let next {
                         Text("Week \(next.week) of \(plan.weeks) · \(plan.usesWeeklyWave ? WeekPhase.forWeek(next.week).title : "Program")")
                             .foregroundStyle(.secondary)
@@ -203,6 +219,21 @@ struct TrainingPlanView: View {
                 }
             }
         }
+    }
+
+    private func beginRename() {
+        draftName = plan?.name ?? ""
+        showRename = true
+    }
+
+    /// Saves the new name (a blank one is ignored). The plan keeps its id, so progress, reminders
+    /// and iCloud sync carry on; reminders are rescheduled with the new name.
+    private func saveRename() {
+        let name = draftName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard var renamed = plan, !name.isEmpty, name != renamed.name else { return }
+        renamed.name = name
+        TrainingPlanStore.shared.save(renamed)
+        plan = renamed
     }
 
     private func upNextCard(plan: TrainingPlan, session: PlannedSession) -> some View {
@@ -336,6 +367,8 @@ struct CreatePlanView: View {
     @State private var options = PlanGenerator.Options()
     @State private var programID = PlanProgram.all.first?.id ?? ""
     @State private var chosenRoutineIDs: [Routine.ID] = []
+    /// Optional; left blank, the plan gets its usual generated name.
+    @State private var customName = ""
 
     private var workoutRoutines: [Routine] { savedRoutines.filter { $0.kind == .workout } }
 
@@ -355,7 +388,10 @@ struct CreatePlanView: View {
                 }
 
                 Section {
+                    TextField("Name", text: $customName, prompt: Text("Name (optional)"))
                     DatePicker("Start", selection: $options.startDate, displayedComponents: .date)
+                } footer: {
+                    Text("You can rename the plan later from the Plan tab.")
                 }
             }
             .groupedFormOnMac()
@@ -499,6 +535,13 @@ struct CreatePlanView: View {
     }
 
     private func makePlan() -> TrainingPlan {
+        var plan = generatedPlan()
+        let name = customName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !name.isEmpty { plan.name = name }
+        return plan
+    }
+
+    private func generatedPlan() -> TrainingPlan {
         switch source {
         case .build:
             return PlanGenerator.make(options)
