@@ -54,6 +54,8 @@ struct RootTabView: View {
     @ObservedObject private var healthKitManagerForBadge = HealthKitWorkoutManager.shared
 #endif
     @Environment(\.scenePhase) private var scenePhase
+    /// Tapped notifications (Plan-day reminders) ask for a tab here.
+    private let notificationRouter = NotificationRouter.shared
 
 #if DEBUG
     /// Screenshot mode: start on the tab the requested scene lives on.
@@ -140,6 +142,7 @@ struct RootTabView: View {
         .onAppear {
             loadSavedRoutines()
             checkPendingRoutine()
+            showRequestedTab()
             presentOnboardingIfNeeded()
 #if os(iOS) && canImport(HealthKit)
 #if DEBUG
@@ -162,6 +165,9 @@ struct RootTabView: View {
         }
         .onChange(of: savedRoutines) { _, _ in
             persistRoutines()
+        }
+        .onChange(of: notificationRouter.requestedTab) { _, _ in
+            showRequestedTab()
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
@@ -231,6 +237,14 @@ struct RootTabView: View {
         case .workout: workoutLoadRequest = request
         case .timer: timerLoadRequest = request
         }
+    }
+
+    /// Switches to the tab a tapped notification asked for (a Plan reminder opens Plan).
+    private func showRequestedTab() {
+        guard let tab = notificationRouter.requestedTab else { return }
+        notificationRouter.requestedTab = nil
+        showSettings = false
+        selectedTab = tab
     }
 
     /// Shows the full guide on first launch, or a condensed "What's New" pass after an app update.

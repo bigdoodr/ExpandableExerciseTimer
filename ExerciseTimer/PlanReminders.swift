@@ -1,5 +1,6 @@
 import Foundation
 import UserNotifications
+import Observation
 
 // MARK: - Plan-day reminders
 //
@@ -19,7 +20,7 @@ enum PlanReminders {
     /// Minutes after midnight, local time.
     static let timeKey = "planReminderMinutes"
     static let defaultMinutes = 8 * 60
-    static let identifierPrefix = "planReminder."
+    nonisolated static let identifierPrefix = "planReminder."
 
     struct Reminder: Equatable {
         var identifier: String
@@ -106,5 +107,35 @@ enum PlanReminders {
     /// Whether notifications are currently turned off for the app in system Settings.
     static func isDenied() async -> Bool {
         await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .denied
+    }
+}
+
+// MARK: - Opening a reminder
+
+/// The app's notification delegate. Tapping a Plan-day reminder asks the root view to show the
+/// Plan tab, and reminders that arrive while the app is open still show as a banner.
+@Observable
+final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
+    static let shared = NotificationRouter()
+
+    /// Set when a tapped notification wants a tab shown; the root view switches to it and clears it.
+    /// Kept until then, so a tap that launches the app still lands once the root view appears.
+    var requestedTab: AppTab?
+
+    /// Call at launch, before the app finishes launching, so a tap that launched the app is delivered.
+    func install() {
+        UNUserNotificationCenter.current().delegate = self
+    }
+
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                            didReceive response: UNNotificationResponse) async {
+        let identifier = response.notification.request.identifier
+        guard identifier.hasPrefix(PlanReminders.identifierPrefix) else { return }
+        await MainActor.run { self.requestedTab = .plan }
+    }
+
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                            willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        [.banner, .list, .sound]
     }
 }

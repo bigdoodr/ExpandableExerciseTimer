@@ -259,9 +259,19 @@ enum PlanGenerator {
 
     /// A plan built from routines you already have (saved or built-in), rotated in order.
     static func make(from routines: [Routine], weekdays: [Int], startDate: Date, name: String? = nil) -> TrainingPlan {
-        TrainingPlan(name: name ?? (routines.count == 1 ? routines[0].name : routines.map(\.name).joined(separator: " / ")),
+        TrainingPlan(name: name ?? defaultName(for: routines.map(\.name)),
                      startDate: startDate, weekdays: weekdays.sorted(),
                      workouts: routines.map { PlanWorkout(name: $0.name, exercises: $0.exercises) })
+    }
+
+    /// A plan of one or two routines is named after them; a longer rotation names the first and
+    /// counts the rest, so the Plan header doesn't list every workout. It can be renamed later.
+    static func defaultName(for routineNames: [String]) -> String {
+        switch routineNames.count {
+        case 0: return "My Plan"
+        case 1, 2: return routineNames.joined(separator: " / ")
+        default: return "\(routineNames[0]) + \(routineNames.count - 1) more"
+        }
     }
 
     /// One movement in the library. `hold` makes it a timed exercise (planks etc.).
