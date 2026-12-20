@@ -1,0 +1,40 @@
+# Reads, or updates, the 3.1 App Store text of Expandable Exercise Timer and Bodyweight WorkoutRandomizer
+# through the App Store Connect API (.github/scripts/asc_listing.py). Text fields only; nothing is submitted.
+# MODE read prints the current text; MODE apply makes the changes in .github/asc-listing-3.1.json.
+name: App Store text
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-vjk2wg]
+    paths: ['.github/workflows/asc-listing.yml', '.github/asc-listing-3.1.json', '.github/scripts/asc_listing.py']
+
+permissions:
+  contents: read
+
+env:
+  MODE: read
+
+jobs:
+  listing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github
+      - name: App Store Connect
+        env:
+          P8: ${{ secrets.BAE64_P8 }}
+          ASC_KEY_ID: ${{ secrets.KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ISSUER_ID }}
+        run: |
+          export ASC_KEY_PATH="$RUNNER_TEMP/asc.p8"
+          trap 'rm -f "$ASC_KEY_PATH"' EXIT
+          printf '%s' "$P8" | base64 --decode > "$ASC_KEY_PATH"
+          chmod 600 "$ASC_KEY_PATH"
+          if [ "$MODE" = apply ]; then
+            python3 .github/scripts/asc_listing.py apply .github/asc-listing-3.1.json
+          else
+            python3 .github/scripts/asc_listing.py read rocks.scruggsfam.productions.ExpandableExerciseTimer rocks.scruggsfam.productions.WorkoutRandomizer --version 3.1
+          fi
