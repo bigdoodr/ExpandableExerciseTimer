@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 env:
-  MODE: read
+  MODE: apply
 
 jobs:
   listing:
