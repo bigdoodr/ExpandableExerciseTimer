@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// A marketing version plus build number, ordered so What's New can show only newer slides.
-/// Build numbers reset with each marketing version, so both parts are compared.
+/// The version is compared first, then the build.
 struct AppRelease: Comparable, Equatable {
     let version: [Int]
     let build: Int
@@ -72,15 +72,17 @@ struct OnboardingView: View {
         // On Mac there's no Health tracking, Apple Watch, or screen-lock behavior, and input is
         // pointer-based — so wording and feature mentions differ from iPhone/iPad.
         #if os(macOS)
-        let welcomeDescription = "Two tabs, two purposes. Use Exercises for strength-style workouts with weight and target reps. Use Timers for plain countdowns and prompts."
-        let buildDescription = "Click \"Add Exercise\", then click the row to set the name, sets, and duration. Choose Time-Based (automatic countdown) or Rep-Based (you mark each set complete), and optionally add weight. Right-click an exercise and choose \"Superset\" to chain it with the one above."
-        let routinesDescription = "The Routines tab holds built-in programs and your saved routines, organized in folders. Click \"Save as Routine…\" to keep your list, click a saved routine to edit it, or right-click it to export. Siri and Shortcuts can start saved routines hands-free."
-        let readyDescription = "Click \"Start Workout\" to begin — click weight or target reps during a workout to adjust them on the fly. A sound plays when each exercise or rest ends. Reopen this guide anytime from Settings (the gear on the Exercises tab)."
+        let welcomeDescription = "Five tabs. Exercises builds workouts with weight and target reps. Timers runs plain countdowns and prompts for anything that isn't a workout. Plan, Routines and Library help you decide what to train."
+        let buildDescription = "Click \"Add Exercise\", then click the row to set the name, sets and duration. Start typing a name to pick from the exercise list, and click the info button beside it for how-to and a video. Choose Time-Based (automatic countdown) or Rep-Based (you mark each set done). Right-click an exercise and choose \"Superset with Previous\" to chain it with the one above."
+        let planDescription = "Plan builds a progressive four-week plan from your goal, training days and equipment, or runs a program like a classic 5×5, and each session adjusts to what you logged. Library lists hundreds of exercises with demo videos, the muscles they work and form cues, ready to add to your workout."
+        let routinesDescription = "The Routines tab holds built-in programs and your saved routines in folders, and Browse Routines adds more from the website. Click \"Save as Routine…\" to keep your list, click a saved routine to edit it, or right-click it to export. Siri and Shortcuts can start saved routines hands-free."
+        let readyDescription = "Click \"Start Workout\" to begin. Log the reps and weight you actually did, and next time each exercise shows what you did before. A sound plays when each exercise or rest ends. Settings (the gear on the Exercises tab) has videos, Plan reminders and iCloud sync, and reopens this guide."
         #else
-        let welcomeDescription = "Two tabs, two purposes. Exercises is for workouts — it tracks weight and reps and sends your stats to the Health app. Timers is for non-exercise activities like stretching, cooking, or study intervals — plain countdowns and prompts, never recorded to Health."
-        let buildDescription = "Tap \"Add Exercise\", then tap the row to set the name, sets, and duration. Choose Time-Based (automatic countdown) or Rep-Based (you mark each set complete), and optionally add weight. Swipe an exercise right (or long-press it) and tap \"Superset\" to chain it with the one above."
-        let routinesDescription = "The Routines tab holds built-in programs and your saved routines, organized in folders. Tap \"Save as Routine…\" to keep your list, tap a saved routine to edit it, or swipe it to export. Siri and Shortcuts can start saved routines hands-free."
-        let readyDescription = "Tap \"Start Workout\" to begin — tap weight or target reps during a workout to adjust them on the fly. Run it from your Apple Watch too: press and hold \"Reps Complete\" to confirm a set. Background Audio, Keep Screen Awake, and Heart Rate Zones live in Settings (the gear on the Exercises tab), where you can reopen this guide anytime."
+        let welcomeDescription = "Five tabs. Exercises builds workouts that track weight and reps and save to the Health app. Timers runs plain countdowns and prompts for anything else, like stretching or study intervals, and never records to Health. Plan, Routines and Library help you decide what to train."
+        let buildDescription = "Tap \"Add Exercise\", then tap the row to set the name, sets and duration. Start typing a name to pick from the exercise list, and tap the info button beside it for how-to and a video. Choose Time-Based (automatic countdown) or Rep-Based (you mark each set done). Swipe an exercise right and tap \"Superset\" to chain it with the one above."
+        let planDescription = "Plan builds a progressive four-week plan from your goal, training days and equipment, or runs a program like a classic 5×5, and each session adjusts to what you logged. Library lists hundreds of exercises with demo videos, the muscles they work and form cues, ready to add to your workout."
+        let routinesDescription = "The Routines tab holds built-in programs and your saved routines in folders, and Browse Routines adds more from the website. Tap \"Save as Routine…\" to keep your list, tap a saved routine to edit it, or swipe it to export. Siri and Shortcuts can start saved routines hands-free."
+        let readyDescription = "Tap \"Start Workout\" to begin, and log the reps and weight you actually did; next time each exercise shows what you did before. On Apple Watch, press and hold \"Reps Complete\" to confirm a set. Settings (the gear on the Exercises tab) has Heart Rate Zones, videos, Plan reminders, iCloud sync and this guide."
         #endif
 
         return [
@@ -95,6 +97,12 @@ struct OnboardingView: View {
                 color: .green,
                 title: "Build & Link Exercises",
                 description: buildDescription
+            ),
+            OnboardingStep(
+                symbol: "calendar",
+                color: .orange,
+                title: "Plans & the Exercise Library",
+                description: planDescription
             ),
             OnboardingStep(
                 symbol: "folder.fill",
@@ -120,6 +128,11 @@ struct OnboardingView: View {
 
     /// Add new slides to the end, tagged with the version/build that introduces them. Everything
     /// here is newer than the App Store's 2.0 baseline.
+    ///
+    /// TestFlight and App Store builds take their build number from Xcode Cloud, which keeps
+    /// counting up across versions (3.1 has been built as 77, 83, 86 and 87), not from the project's
+    /// CURRENT_PROJECT_VERSION. Within a version, tag a slide with the Xcode Cloud build number it
+    /// will first ship in, or a tester who already ran an earlier build of that version won't see it.
     private static var whatsNewItems: [WhatsNewItem] {
         #if os(macOS)
         let tabsDescription = "Exercises, Timers, Routines, and Settings are now tabs instead of toolbar buttons and sheets. The Timers tab runs plain countdown or prompt-based timers — no weight or rep prompts — for anything that isn't a workout."
@@ -263,6 +276,57 @@ struct OnboardingView: View {
                     color: .teal,
                     title: "Name Suggestions",
                     description: "Start typing an exercise name and pick from matching exercises. Anything that isn't in the list is saved as your own exercise and suggested next time. Manage them in Settings > My Exercises."
+                )
+            ),
+        ])
+
+        // Later 3.1 builds: workout videos, Library filters, Plan reminders, iCloud sync and history.
+        // Tagged 88, the first Xcode Cloud build after 87 (Dec 19), so internal testers see them too.
+        #if os(macOS)
+        let videoDescription = "When an exercise has a demo video, the workout screen plays it with the countdown and progress over it. On the Exercises tab, click the info button beside an exercise for its instructions and video. Choose Stream, Download or Off in Settings > Videos."
+        let remindersDescription = "Turn on Plan Day Reminders in Settings for a notification on each day your plan has a workout, at the time you pick. It names the session that's up next, and clicking it opens the Plan tab. Click your plan's name to rename it."
+        let syncDescription = "Turn on Sync with iCloud in Settings to keep your logged workouts and your plan the same on every iPhone, iPad and Mac signed in to your Apple Account. It stays off until you turn it on. Settings > Workout History lists every workout; right-click one to delete it."
+        #else
+        let videoDescription = "When an exercise has a demo video, the workout screen plays it with the countdown, heart rate and progress over it. On the Exercises tab, tap the info button beside an exercise for its instructions and video. Choose Stream, Download or Off in Settings > Videos."
+        let remindersDescription = "Turn on Plan Day Reminders in Settings for a notification on each day your plan has a workout, at the time you pick. It names the session that's up next, and tapping it opens the Plan tab. Tap your plan's name to rename it."
+        let syncDescription = "Turn on Sync with iCloud in Settings to keep your logged workouts and your plan the same on every iPhone, iPad and Mac signed in to your Apple Account. It stays off until you turn it on. Settings > Workout History lists every workout; swipe one to delete it."
+        #endif
+        let laterRelease = AppRelease(version: [3, 1], build: 88)
+        items.append(contentsOf: [
+            WhatsNewItem(
+                introducedIn: laterRelease,
+                step: OnboardingStep(
+                    symbol: "play.rectangle.fill",
+                    color: .red,
+                    title: "Videos in Your Workout",
+                    description: videoDescription
+                )
+            ),
+            WhatsNewItem(
+                introducedIn: laterRelease,
+                step: OnboardingStep(
+                    symbol: "line.3.horizontal.decrease.circle.fill",
+                    color: .indigo,
+                    title: "Library Filters, Cues & Series",
+                    description: "Narrow the Library by category (Push, Pull, Legs, Core, Conditioning, Stretch & Mobility) or with the Filter menu: your equipment, With Video Only, and Show Cues to see form cues right in the list. In Routines, Browse Routines groups routines by series, and Add Entire Series copies a whole set at once."
+                )
+            ),
+            WhatsNewItem(
+                introducedIn: laterRelease,
+                step: OnboardingStep(
+                    symbol: "bell.badge.fill",
+                    color: .orange,
+                    title: "Plan Day Reminders",
+                    description: remindersDescription
+                )
+            ),
+            WhatsNewItem(
+                introducedIn: laterRelease,
+                step: OnboardingStep(
+                    symbol: "icloud.fill",
+                    color: .blue,
+                    title: "iCloud Sync & Workout History",
+                    description: syncDescription
                 )
             ),
         ])
