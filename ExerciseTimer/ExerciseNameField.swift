@@ -125,23 +125,38 @@ struct ExerciseNameField: View {
     }
 }
 
-/// Settings > My Exercises: the names the person typed that aren't in the exercise file.
+/// Settings > My Exercises: the names the person typed that aren't in the exercise file. Each can
+/// be starred here or in the Library, where they're listed under My Exercises.
 struct CustomExercisesView: View {
     private var customs: CustomExercises { .shared }
+    private var favorites: FavoriteExercises { .shared }
 
     var body: some View {
         List {
             if customs.names.isEmpty {
-                Text("Exercises you type that aren't in the app's exercise list show up here, and in the suggestions when you type a name.")
+                Text("Exercises you type that aren't in the app's exercise list show up here, in the suggestions when you type a name, and at the top of the Library.")
                     .foregroundStyle(.secondary)
             } else {
                 Section {
                     ForEach(customs.names, id: \.self) { name in
-                        Text(name)
+                        let starred = favorites.isFavorite(custom: name)
+                        HStack {
+                            Text(name)
+                            Spacer()
+                            Button {
+                                favorites.toggle(custom: name)
+                            } label: {
+                                Image(systemName: starred ? "star.fill" : "star")
+                                    .foregroundStyle(starred ? Color.yellow : Color.secondary)
+                            }
+                            .buttonStyle(.borderless)
+                            .accessibilityLabel(starred ? "Remove \(name) from Favorites" : "Add \(name) to Favorites")
+                            .help(starred ? "Remove from Favorites" : "Add to Favorites")
+                        }
                     }
                     .onDelete { customs.remove(atOffsets: $0) }
                 } footer: {
-                    Text("Stored only on this device. Removing one here doesn't change your saved routines.")
+                    Text("Stored only on this device. Star one to keep it in the Library's Favorites. Removing one here doesn't change your saved routines.")
                 }
             }
         }
