@@ -205,6 +205,13 @@ run_mac() {
   # Needs Screen Recording (screencapture) and Accessibility (window sizing) permission for the
   # app running this script, and an unlocked display.
   screencapture -x "$WORK_DIR/.probe.png" 2>/dev/null || { echo "Mac capture needs Screen Recording permission and an unlocked display; skipping."; return 1; }
+  # macOS keeps a window out of the Dock's space, and with the Dock showing, a 1512x982 display has
+  # about 884 points of height: too few for a 1440x900-point (2880x1800-pixel) window.
+  if [[ "$(defaults read com.apple.dock autohide 2>/dev/null)" != 1 && -z "${KEEP_DOCK:-}" ]]; then
+    echo "Hide the Dock first: press Option-Command-D, then run this again. Press it again when the"
+    echo "captures are done to bring the Dock back. (KEEP_DOCK=1 skips this check.)"
+    return 1
+  fi
   trap 'pkill -x "$(basename "$BIN")" 2>/dev/null || true' RETURN
   for n in $MAC_LIST; do
     NAME_OF="$(scene_for "$n")"
