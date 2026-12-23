@@ -222,13 +222,13 @@ run_mac() {
     kill "$PID" 2>/dev/null || true
     check_size "$OUT_DIR/${TAG}_en_${n}_${NAME_OF}.png" "$TAG"
   done
-  # Half of 2880x1800 means the window was on a display that isn't Retina.
+  # Half of 2880x1800 means the capture came out at one pixel per point.
   local f got
   for f in "$OUT_DIR/${TAG}_en_"*.png; do
     [[ -e "$f" ]] || continue
     got=$(sips -g pixelWidth -g pixelHeight "$f" | awk '/pixelWidth/{w=$2}/pixelHeight/{h=$2}END{print w"x"h}')
     if [[ "$got" == 1440x900 ]]; then
-      SIZE_PROBLEMS+=("$(basename "$f"): 1440x900 means no Retina display was connected and the screen is too small for a 2880x1800-point window; use a Retina display (such as a MacBook's built-in one) or set the display to a scaled (HiDPI) mode, and rerun")
+      SIZE_PROBLEMS+=("$(basename "$f"): 1440x900 is one pixel per point, half the 2880x1800 a Retina capture should give; copy the output above into the chat")
       break
     fi
   done
