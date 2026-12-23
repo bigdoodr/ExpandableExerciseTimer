@@ -4,7 +4,12 @@
 #
 # Usage:  scripts/capture.sh                 all devices
 #         SCENES_ONLY="01 07" scripts/capture.sh ipad13   only those scenes
-#         scripts/capture.sh iphone69 ipad13 only these tags (iphone69 duo_outer duo_inner ipad13 mac)
+#         scripts/capture.sh iphone63 ipad13 only these tags (iphone63 iphone69 duo_outer duo_inner ipad13 mac)
+#         DEVICE_NAME="iPhone 17 Pro" scripts/capture.sh iphone63   another simulator for a single tag
+#
+# App Store Connect requires the 6.3"/6.1" size (Dynamic Island, medium: 1206x2622 or 1179x2556) and
+# scales it down for smaller iPhones. 6.9" (iphone69) is optional, so `scripts/capture.sh` with no
+# tags skips it; name it to capture it.
 #
 # The app must be a DEBUG build: screenshot mode is compiled out of Release.
 #
@@ -45,7 +50,8 @@ scene_for() { test_for "$1" | sed -E 's/^test[0-9]+_//'; }
 # Use the exact simulator names shown in Device Hub. For `direct` devices the orientation is what you
 # rotate the simulator to yourself (landscape: 2853x2007 Duo inner, 2752x2064 iPad).
 DEVICES=(
-  "iphone69|iPhone 17 Pro Max|portrait|-|01 02 03 04 05 06 07 08 09 10 11 12 13|test"
+  "iphone63|iPhone 18 Pro|portrait|-|01 02 03 04 05 06 07 08 09 10 11 12 13|test"
+  "iphone69|iPhone 18 Pro Max|portrait|-|01 02 03 04 05 06 07 08 09 10 11 12 13|test"
   "duo_outer|iPhone Duo|portrait|folded (outer display)|01 02 03 04 05 07 12|test"
   "duo_inner|iPhone Duo|landscape|unfolded (inner display)|01 02 03 05 06 07 12|direct"
   "ipad13|iPad Pro 13-inch (M5)|landscape|-|01 02 06 07 08 11 12 13|direct"
@@ -56,7 +62,8 @@ MAC_WINDOW_POINTS="1440x900"
 # Expected pixel size per tag, checked after export (App Store Connect screenshot specifications).
 expect_for() {
   case "$1" in
-    iphone69)  echo 1320x2868 ;;   # 6.9": 1260x2736, 1290x2796 and 1320x2868 are all accepted
+    iphone63)  echo 1206x2622 ;;   # 6.3": 1206x2622 and 1179x2556 are accepted (the required size)
+    iphone69)  echo 1320x2868 ;;   # 6.9": 1260x2736, 1290x2796 and 1320x2868 are all accepted (optional)
     duo_outer) echo 1398x2034 ;;
     duo_inner) echo 2853x2007 ;;   # the plan also allows 2670x1878 raw
     ipad13)    echo 2064x2752 ;;
@@ -66,7 +73,7 @@ expect_for() {
 # ----------------------------------------
 
 WANT=("$@")
-wanted() { [[ ${#WANT[@]} -eq 0 ]] && return 0; local t; for t in "${WANT[@]}"; do [[ "$t" == "$1" ]] && return 0; done; return 1; }
+wanted() { [[ ${#WANT[@]} -eq 0 ]] && [[ "$1" != iphone69 ]] && return 0; [[ ${#WANT[@]} -eq 0 ]] && return 1; local t; for t in "${WANT[@]}"; do [[ "$t" == "$1" ]] && return 0; done; return 1; }
 
 mkdir -p "$OUT_DIR" "$WORK_DIR"
 SIZE_PROBLEMS=()
@@ -84,7 +91,13 @@ run_simulator() {
   local TAG="$1" NAME="$2" ORIENT="$3" FOLD="$4" SCENES="$5"
   SCENES="${SCENES_ONLY:-$SCENES}"   # SCENES_ONLY="01 02" re-captures just those scenes
   local UDID
-  UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print([d['udid'] for r in json.load(sys.stdin)['devices'].values() for d in r if d['name']=='$NAME'][-1])")
+  UDID=$(xcrun simctl list devices available -j | python3 -I -c "import json,sys; m=[d['udid'] for r in json.load(sys.stdin)['devices'].values() for d in r if d['name']==sys.argv[1]]; print(m[-1] if m else '')" "$NAME")
+  if [[ -z "$UDID" ]]; then
+    echo "✗ $TAG: no simulator named '$NAME'. Rerun with DEVICE_NAME=\"<name>\" scripts/capture.sh $TAG, using one of:"
+    xcrun simctl list devices available | grep -E "iPhone|iPad" | sed -E 's/ \([0-9A-F-]{36}\).*//; s/^ */  /'
+    SIZE_PROBLEMS+=("$TAG: skipped, no simulator named '$NAME'")
+    return 0
+  fi
   xcrun simctl boot "$UDID" 2>/dev/null || true
   xcrun simctl bootstatus "$UDID" -b >/dev/null 2>&1 || true
   xcrun simctl status_bar "$UDID" override --time "9:41" \
@@ -212,6 +225,8 @@ run_mac() {
 for entry in "${DEVICES[@]}"; do
   IFS='|' read -r TAG NAME ORIENT FOLD SCENES MODE <<<"$entry"
   wanted "$TAG" || continue
+  # DEVICE_NAME picks another simulator when exactly one tag is named.
+  if [[ -n "${DEVICE_NAME:-}" && ${#WANT[@]} -eq 1 ]]; then NAME="$DEVICE_NAME"; fi
   if [[ "$MODE" == direct ]]; then run_direct "$TAG" "$NAME" "$SCENES"; else run_simulator "$TAG" "$NAME" "$ORIENT" "$FOLD" "$SCENES"; fi
 done
 wanted mac && run_mac
