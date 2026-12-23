@@ -263,7 +263,7 @@ final class CloudSync {
         if let record = newestPlan {
             let remoteModified = record["modified"] as? Date ?? .distantPast
             if !planDirty || remoteModified > (planModified ?? .distantPast) {
-                let remotePlan = (record["payload"] as? Data).flatMap { try? decoder.decode(TrainingPlan.self, from: $0) }
+                let remotePlan = (record["payload"] as? Data).flatMap { try? decoder.decode(TrainingPlan.self, from: $0) }?.fittedToRoutines()
                 if remotePlan != plans.plan {
                     plans.save(remotePlan, notify: false)
                     changed = true

@@ -65,19 +65,20 @@ WatchWorkoutEngine (watch):    rebuilds the same SessionEngine from each Session
 - **Block progress strip** across the top, plus a countdown ring.
 - History is stored on-device in `Application Support/WorkoutHistory.json` (capped at 500 workouts) and can be cleared in Settings.
 
-## 4-week plans (Plan tab)
+## Training plans (Plan tab)
 
 - **Model** (`Shared/TrainingPlan.swift`, unit-tested):
-  - A `TrainingPlan` holds workouts rotated in order across chosen weekdays, for 4 weeks. Two workouts on Mon/Wed/Fri give A B A / B A B.
+  - A `TrainingPlan` holds workouts rotated in order across chosen weekdays, for 4 weeks by default. Two workouts on Mon/Wed/Fri give A B A / B A B.
   - Sessions are computed, not stored. A finished workout is credited to its session through `CompletedWorkout.planSession`.
 - **Weekly wave**: Week 1 Base → Week 2 Build (top of rep range) → Week 3 Overload (+1 set or round) → Week 4 Deload (−1 set, about 10% lighter).
   - Built-in programs that have their own progression turn the wave off.
+  - So does a plan with more routines than training days, because its workouts change from week to week. It runs a whole number of times through its routines and ends on the last one: 12 routines at 4 days a week is 3 weeks. Older plans are fitted the same way when loaded.
 - **Adapts to logs**: before each session, weights carry forward from your last logged sets, and double-progression hints are applied.
   - The "Training Note" on the Up Next card explains what changed and why.
 - **Three ways to create a plan**:
   - **Build One**: goal (strength / muscle / general), equipment (bodyweight / dumbbells / gym), training days, and 5 or 7 exercises. 2–3 days gives full body A/B, 4 days upper/lower, 5 or more push/pull/legs.
   - **Programs**: Perfect Home Workout (beginner / advanced), Classic 5×5, or Perfect PPL Split.
-  - **My Routines**: rotate saved routines.
+  - **My Routines**: rotate saved routines, choosing the length (weeks, or times through a longer series) and whether the wave applies.
 - **Start** loads the adjusted session into the Exercises tab. From there, Preview and Start work as usual.
 
 ## New built-in routines (researched in the built-in browser)

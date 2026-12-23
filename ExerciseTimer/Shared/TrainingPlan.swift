@@ -1,6 +1,6 @@
 import Foundation
 
-// MARK: - 4-week training plans
+// MARK: - Training plans
 //
 // Inspired by Fitness+ Gym Strength: pick a goal, the days you train and the equipment you have,
 // and get a progressive four-week plan. Each session adapts to what you actually logged last
@@ -10,6 +10,10 @@ import Foundation
 //   Week 3  Overload   — one extra set (or round) per exercise
 //   Week 4  Deload     — one fewer set, ~10% lighter, so you recover before the next block
 // Everything is computed on-device from the plan + workout history; nothing is stored per session.
+//
+// The wave only makes sense when the same workouts come round every week. A plan made from more
+// routines than there are training days (e.g. a 12-day series done four days a week) skips it, and
+// runs for as long as it takes to go through every routine instead of a fixed four weeks.
 
 /// Ties a finished workout back to the plan session it fulfilled.
 struct PlanSessionRef: Codable, Hashable {
@@ -114,6 +118,9 @@ struct TrainingPlan: Codable, Equatable, Identifiable {
     /// Calendar weekdays (1 = Sunday … 7 = Saturday), sorted.
     var weekdays: [Int]
     var weeks: Int = 4
+    /// Ends the plan after this many sessions, partway through the last week if need be, so a series
+    /// stops at its last routine. `nil` fills every training day of every week.
+    var sessionLimit: Int?
     /// Rotated in order across sessions (A, B, A / B, A, B …).
     var workouts: [PlanWorkout]
     var goal: TrainingGoal?
@@ -125,7 +132,38 @@ struct TrainingPlan: Codable, Equatable, Identifiable {
     var usesWeeklyWave: Bool = true
 
     var sessionsPerWeek: Int { weekdays.count }
-    var totalSessions: Int { weeks * weekdays.count }
+    var totalSessions: Int {
+        let full = weeks * weekdays.count
+        return sessionLimit.map { min($0, full) } ?? full
+    }
+
+    /// Whether every workout comes round at least once a week, which is what the weekly wave assumes.
+    var repeatsEveryWeek: Bool { workouts.count <= weekdays.count }
+
+    /// Makes the plan go through all its workouts `times` times, ending with the last one.
+    mutating func setLength(timesThrough times: Int) {
+        guard !workouts.isEmpty, !weekdays.isEmpty else { return }
+        let limit = max(1, times) * workouts.count
+        sessionLimit = limit
+        weeks = (limit + weekdays.count - 1) / weekdays.count
+    }
+
+    /// As many complete rotations as fit in four weeks, and always at least one.
+    static func defaultTimesThrough(routines: Int, daysPerWeek: Int) -> Int {
+        max(1, 4 * daysPerWeek / max(1, routines))
+    }
+
+    /// Plans made from routines used to be four weeks with the weekly wave no matter how many
+    /// routines they had. Fits such a plan to its routines, keeping its id, dates and order, so
+    /// workouts already done still count. Any other plan is returned unchanged.
+    func fittedToRoutines() -> TrainingPlan {
+        guard usesWeeklyWave, sessionLimit == nil, goal == nil, source == nil,
+              !weekdays.isEmpty, !repeatsEveryWeek else { return self }
+        var plan = self
+        plan.usesWeeklyWave = false
+        plan.setLength(timesThrough: Self.defaultTimesThrough(routines: workouts.count, daysPerWeek: weekdays.count))
+        return plan
+    }
 
     /// Concrete dates for every session, starting from the first chosen weekday on/after `startDate`.
     func sessions(calendar: Calendar = .current) -> [PlannedSession] {
@@ -134,8 +172,9 @@ struct TrainingPlan: Codable, Equatable, Identifiable {
         let start = calendar.startOfDay(for: startDate)
         var result: [PlannedSession] = []
         var date = start
+        let total = totalSessions
         var guardDays = 0
-        while result.count < totalSessions && guardDays < 400 {
+        while result.count < total && guardDays < (weeks + 1) * 7 {
             let weekday = calendar.component(.weekday, from: date)
             if days.contains(weekday) {
                 let index = result.count
@@ -149,7 +188,9 @@ struct TrainingPlan: Codable, Equatable, Identifiable {
     }
 
     func completedIndices(in history: [CompletedWorkout]) -> Set<Int> {
-        Set(history.compactMap { $0.planSession?.planID == id ? $0.planSession?.index : nil })
+        // A plan fitted to its routines can be shorter than when a workout was logged against it.
+        let total = totalSessions
+        return Set(history.compactMap { $0.planSession?.planID == id ? $0.planSession?.index : nil }.filter { $0 < total })
     }
 
     /// The first session not yet done (sessions can be done late or early; dates are a guide).
@@ -171,7 +212,7 @@ struct TrainingPlan: Codable, Equatable, Identifiable {
         for i in exercises.indices {
             var e = exercises[i]
             // 1. Carry weight forward and apply double progression from history.
-            if !e.isTimeBased, phase != .deload {
+            if !e.isTimeBased, !(usesWeeklyWave && phase == .deload) {
                 let last = lastPerformance(e)
                 if e.weight == nil, let lastWeight = last?.sets.filter({ !$0.skipped }).compactMap(\.weight).max(), lastWeight > 0 {
                     e.weight = lastWeight
@@ -211,8 +252,8 @@ struct TrainingPlan: Codable, Equatable, Identifiable {
     /// A short, plain-language note for a session — what changed and why (the "Training Note").
     func note(for session: PlannedSession, lastPerformance: (Exercise) -> LastPerformance?) -> [String] {
         let phase = WeekPhase.forWeek(session.week)
-        var lines = ["Week \(session.week) · \(phase.title): \(phase.summary)"]
-        guard workouts.indices.contains(session.workoutIndex), phase != .deload else { return lines }
+        var lines = usesWeeklyWave ? ["Week \(session.week) · \(phase.title): \(phase.summary)"] : []
+        guard workouts.indices.contains(session.workoutIndex), !(usesWeeklyWave && phase == .deload) else { return lines }
         let template = workouts[session.workoutIndex].exercises
         for (i, e) in template.enumerated() where !e.isTimeBased {
             switch Progression.hint(for: template, at: i, last: lastPerformance(e)) {
@@ -257,11 +298,21 @@ enum PlanGenerator {
                             workouts: workouts, goal: o.goal)
     }
 
-    /// A plan built from routines you already have (saved or built-in), rotated in order.
-    static func make(from routines: [Routine], weekdays: [Int], startDate: Date, name: String? = nil) -> TrainingPlan {
-        TrainingPlan(name: name ?? defaultName(for: routines.map(\.name)),
-                     startDate: startDate, weekdays: weekdays.sorted(),
-                     workouts: routines.map { PlanWorkout(name: $0.name, exercises: $0.exercises) })
+    /// A plan built from routines you already have (saved or built-in), rotated in order. Routines
+    /// that fit in a week repeat for `weeks`, with the weekly wave if wanted; more than that are
+    /// gone through `timesThrough` times (by default, as often as fits in four weeks) without it.
+    static func make(from routines: [Routine], weekdays: [Int], startDate: Date, name: String? = nil,
+                     weeks: Int = 4, timesThrough: Int? = nil, usesWeeklyWave: Bool = true) -> TrainingPlan {
+        var plan = TrainingPlan(name: name ?? defaultName(for: routines.map(\.name)),
+                                startDate: startDate, weekdays: weekdays.sorted(), weeks: weeks,
+                                workouts: routines.map { PlanWorkout(name: $0.name, exercises: $0.exercises) },
+                                usesWeeklyWave: usesWeeklyWave)
+        if !plan.repeatsEveryWeek {
+            plan.usesWeeklyWave = false
+            plan.setLength(timesThrough: timesThrough ?? TrainingPlan.defaultTimesThrough(
+                routines: routines.count, daysPerWeek: weekdays.count))
+        }
+        return plan
     }
 
     /// A plan of one or two routines is named after them; a longer rotation names the first and
@@ -367,7 +418,7 @@ final class TrainingPlanStore {
         try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
         url = base.appendingPathComponent("TrainingPlan.json")
         if let data = try? Data(contentsOf: url) {
-            plan = try? JSONDecoder().decode(TrainingPlan.self, from: data)
+            plan = (try? JSONDecoder().decode(TrainingPlan.self, from: data))?.fittedToRoutines()
         }
     }
 
