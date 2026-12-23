@@ -192,7 +192,8 @@ run_direct() {
 
 run_mac() {
   local TAG=mac
-  echo "▶︎ mac scenes: $MAC_SCENES"
+  local MAC_LIST="${SCENES_ONLY:-$MAC_SCENES}"   # SCENES_ONLY="06" re-captures just those scenes
+  echo "▶︎ mac scenes: $MAC_LIST"
   local DD="$WORK_DIR/mac-dd"
   xcodebuild "${PROJECT_ARGS[@]}" -scheme "$SCHEME" -configuration Debug \
     -destination "platform=macOS" -derivedDataPath "$DD" -quiet build
@@ -205,7 +206,7 @@ run_mac() {
   # app running this script, and an unlocked display.
   screencapture -x "$WORK_DIR/.probe.png" 2>/dev/null || { echo "Mac capture needs Screen Recording permission and an unlocked display; skipping."; return 1; }
   trap 'pkill -x "$(basename "$BIN")" 2>/dev/null || true' RETURN
-  for n in $MAC_SCENES; do
+  for n in $MAC_LIST; do
     NAME_OF="$(scene_for "$n")"
     pkill -x "$(basename "$BIN")" 2>/dev/null || true
     "$BIN" -screenshotMode -screenshotScene "$NAME_OF" -AppleLanguages "(en)" >/dev/null 2>&1 &
