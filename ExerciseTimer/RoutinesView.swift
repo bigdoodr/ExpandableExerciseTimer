@@ -13,6 +13,12 @@ struct RoutinesView: View {
     @State private var showingImporter = false
     @State private var importError: String?
     @State private var feed = RoutineFeed.shared
+#if DEBUG
+    /// Screenshot mode: the `browse` scene opens Browse Routines straight away.
+    @State private var showingBrowse = ScreenshotMode.opensBrowse
+#else
+    @State private var showingBrowse = false
+#endif
 
     /// Series names in the order their routines first appear in `PreloadedRoutines.all`.
     private var seriesNames: [String] {
@@ -82,6 +88,9 @@ struct RoutinesView: View {
 #if DEBUG
         .captureID("routines.list")
 #endif
+        .navigationDestination(isPresented: $showingBrowse) {
+            BrowseRoutinesView(savedRoutines: $savedRoutines, onLoad: loadPreloaded)
+        }
         .navigationTitle("Routines")
 #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -556,6 +565,9 @@ private struct BrowseRoutinesView: View {
                 }
             }
         }
+#if DEBUG
+        .captureID("browse.list")
+#endif
         .navigationTitle("Browse Routines")
         .refreshable {
             await feed.refresh(force: true)

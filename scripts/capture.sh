@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Captures the 3.0 App Store screenshots: runs ScreenshotTests on each simulator, then the Mac
-# window captures, and writes PNGs named <device>_<lang>_<NN>_<scene>.png into OUT_DIR.
+# Captures the App Store screenshots (3.0, plus 3.1's scenes 11 to 13): runs ScreenshotTests on
+# each simulator, then the Mac window captures, and writes PNGs named <device>_<lang>_<NN>_<scene>.png into OUT_DIR.
 #
 # Usage:  scripts/capture.sh                 all devices
 #         SCENES_ONLY="01 07" scripts/capture.sh ipad13   only those scenes
@@ -35,7 +35,8 @@ test_for() {
     01) echo test01_plan ;;          02) echo test02_manualSet ;;   03) echo test03_superset ;;
     04) echo test04_timedSuperset ;; 05) echo test05_restLog ;;     06) echo test06_overview ;;
     07) echo test07_recap ;;         08) echo test08_routines ;;    09) echo test09_timer ;;
-    10) echo test10_createPlan ;;    11) echo test11_library ;;
+    10) echo test10_createPlan ;;    11) echo test11_library ;;     12) echo test12_videoSet ;;
+    13) echo test13_browse ;;
   esac
 }
 scene_for() { test_for "$1" | sed -E 's/^test[0-9]+_//'; }
@@ -44,13 +45,13 @@ scene_for() { test_for "$1" | sed -E 's/^test[0-9]+_//'; }
 # Use the exact simulator names shown in Device Hub. For `direct` devices the orientation is what you
 # rotate the simulator to yourself (landscape: 2853x2007 Duo inner, 2752x2064 iPad).
 DEVICES=(
-  "iphone69|iPhone 17 Pro Max|portrait|-|01 02 03 04 05 06 07 08 09 10 11|test"
-  "duo_outer|iPhone Duo|portrait|folded (outer display)|01 02 03 04 05 07|test"
-  "duo_inner|iPhone Duo|landscape|unfolded (inner display)|01 02 03 05 06 07|direct"
-  "ipad13|iPad Pro 13-inch (M5)|landscape|-|01 02 06 07 08 11|direct"
+  "iphone69|iPhone 17 Pro Max|portrait|-|01 02 03 04 05 06 07 08 09 10 11 12 13|test"
+  "duo_outer|iPhone Duo|portrait|folded (outer display)|01 02 03 04 05 07 12|test"
+  "duo_inner|iPhone Duo|landscape|unfolded (inner display)|01 02 03 05 06 07 12|direct"
+  "ipad13|iPad Pro 13-inch (M5)|landscape|-|01 02 06 07 08 11 12 13|direct"
 )
 # Mac: window captures of these scenes (screencapture -l), window sized for 2880x1800 on a Retina display.
-MAC_SCENES="01 02 06 07 11"
+MAC_SCENES="01 02 06 07 11 12 13"
 MAC_WINDOW_POINTS="1440x900"
 # Expected pixel size per tag, checked after export (App Store Connect screenshot specifications).
 expect_for() {
@@ -196,6 +197,8 @@ run_mac() {
     "$BIN" -screenshotMode -screenshotScene "$NAME_OF" -AppleLanguages "(en)" >/dev/null 2>&1 &
     PID=$!
     sleep 4
+    # The video scene streams its clip from the website; give it time to start playing.
+    if [[ "$NAME_OF" == videoSet ]]; then sleep "${VIDEO_WAIT:-10}"; fi
     # Size and place the window so a window capture is exactly 2880x1800 on a Retina display.
     osascript -e "tell application \"System Events\" to tell (first process whose unix id is $PID) to set {position, size} of window 1 to {{0, 40}, {$W, $H}}" || true
     sleep 2

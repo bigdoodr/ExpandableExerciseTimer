@@ -79,6 +79,17 @@ final class ScreenshotTests: XCTestCase {
         try capture("11", "library", waitFor: "library.list")
     }
 
+    /// 3.1: Squat Jumps with its demo video playing behind the countdown and heart rate. The
+    /// video streams from the website, so this waits for it to start playing.
+    @MainActor func test12_videoSet() throws {
+        try capture("12", "videoSet", waitFor: "video.playing", timeout: 60)
+    }
+
+    /// 3.1: Browse Routines, the routines on the website grouped by series.
+    @MainActor func test13_browse() throws {
+        try capture("13", "browse", waitFor: "browse.list")
+    }
+
     // MARK: - Video clip (Phase 3)
 
     /// The slow pass recorded for the App Preview and header video: capture/record script runs this
@@ -182,7 +193,8 @@ final class ScreenshotTests: XCTestCase {
     /// Launches into `scene`, waits for `identifier`, lets the layout settle, then snaps.
     /// `after` runs once the main capture is saved (for extra shots of the same scene).
     @MainActor
-    private func capture(_ number: String, _ scene: String, waitFor identifier: String, after: (() -> Void)? = nil) throws {
+    private func capture(_ number: String, _ scene: String, waitFor identifier: String, timeout: TimeInterval = 15,
+                         after: (() -> Void)? = nil) throws {
         XCUIDevice.shared.orientation = env["SCREENSHOT_ORIENTATION"] == "landscape" ? .landscapeLeft : .portrait
         app.launchArguments += [
             "-screenshotMode", "-screenshotScene", scene,
@@ -191,7 +203,7 @@ final class ScreenshotTests: XCTestCase {
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL",
         ]
         app.launch()
-        XCTAssertTrue(element(identifier).waitForExistence(timeout: 15),
+        XCTAssertTrue(element(identifier).waitForExistence(timeout: timeout),
                       "Scene \(scene) never showed '\(identifier)'")
         pause(1.2)
         snap(number, scene)

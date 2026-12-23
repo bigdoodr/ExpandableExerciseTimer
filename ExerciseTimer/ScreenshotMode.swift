@@ -33,11 +33,12 @@ enum ScreenshotMode {
 
     static var opensPlanSheet: Bool { scene == .overview }
     static var opensCreatePlan: Bool { scene == .createPlan }
+    static var opensBrowse: Bool { scene == .browse }
 
     static var initialTab: AppTab {
         switch scene {
         case .plan, .createPlan: return .plan
-        case .routines: return .routines
+        case .routines, .browse: return .routines
         case .library: return .library
         case .timer: return .timers
         default: return .exercises
