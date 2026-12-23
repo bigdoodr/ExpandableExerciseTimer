@@ -51,18 +51,21 @@ enum ScreenshotMode {
     // MARK: Mac window
 
 #if os(macOS)
-    /// Sizes the main window for an App Store capture: 1440 x 900 points, which is 2880 x 1800 pixels
-    /// on a Retina display. The app does this itself, so the capture script needs no Accessibility
-    /// permission to resize it. On a display that isn't Retina the capture comes out 1440 x 900, and
-    /// the capture script says so.
+    /// Sizes the main window for an App Store capture of 2880 x 1800 pixels: 1440 x 900 points on a
+    /// Retina display, which it moves to when one is connected. The app does this itself, so the
+    /// capture script needs no Accessibility permission to resize it.
     static func sizeMacWindow() {
         guard isActive else { return }
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 500_000_000)
             guard let window = NSApp.windows.first(where: { $0.isVisible && $0.sheetParent == nil }) else { return }
-            let size = NSSize(width: 1440, height: 900)
-            let visible = (window.screen ?? NSScreen.main)?.visibleFrame
-                ?? NSRect(x: 0, y: 0, width: size.width, height: size.height + 40)
+            // A Retina display when one is connected; otherwise 2880 x 1800 points if the screen is
+            // big enough, else 1440 x 900 (and the capture script says why the file is small).
+            let screen = NSScreen.screens.first(where: { $0.backingScaleFactor >= 2 }) ?? window.screen ?? NSScreen.main
+            let visible = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 940)
+            let scale = max(screen?.backingScaleFactor ?? 1, 1)
+            var size = NSSize(width: 2880 / scale, height: 1800 / scale)
+            if size.width > visible.width || size.height > visible.height { size = NSSize(width: 1440, height: 900) }
             window.setFrame(NSRect(x: visible.minX, y: visible.maxY - size.height, width: size.width, height: size.height),
                             display: true)
             NSApp.activate(ignoringOtherApps: true)

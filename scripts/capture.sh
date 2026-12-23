@@ -228,7 +228,7 @@ run_mac() {
     [[ -e "$f" ]] || continue
     got=$(sips -g pixelWidth -g pixelHeight "$f" | awk '/pixelWidth/{w=$2}/pixelHeight/{h=$2}END{print w"x"h}')
     if [[ "$got" == 1440x900 ]]; then
-      SIZE_PROBLEMS+=("$(basename "$f"): 1440x900 means the window was on a display that isn't Retina; drag the app's windows to a Retina display (such as a MacBook's) and rerun")
+      SIZE_PROBLEMS+=("$(basename "$f"): 1440x900 means no Retina display was connected and the screen is too small for a 2880x1800-point window; use a Retina display (such as a MacBook's built-in one) or set the display to a scaled (HiDPI) mode, and rerun")
       break
     fi
   done
