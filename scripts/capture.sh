@@ -66,7 +66,7 @@ expect_for() {
     duo_outer) echo 1398x2034 ;;
     duo_inner) echo 2853x2007 ;;   # the plan also allows 2670x1878 raw
     ipad13)    echo 2064x2752 ;;
-    mac)       echo 2880x1800 ;;
+    mac)       echo "2880x1800 2560x1600" ;;   # either App Store size; the app picks the one that fits
   esac
 }
 # ----------------------------------------
@@ -81,7 +81,7 @@ check_size() {  # file tag
   local got want; want="$(expect_for "$2")"
   got=$(sips -g pixelWidth -g pixelHeight "$1" | awk '/pixelWidth/{w=$2}/pixelHeight/{h=$2}END{print w"x"h}')
   echo "  $(basename "$1")  $got"
-  if [[ -n "$want" && "$got" != "$want" ]]; then SIZE_PROBLEMS+=("$(basename "$1"): got $got, expected $want"); fi
+  if [[ -n "$want" && " $want " != *" $got "* ]]; then SIZE_PROBLEMS+=("$(basename "$1"): got $got, expected $want"); fi
   # A black frame (e.g. the Duo's inner display while folded) compresses to almost nothing.
   if [[ $(stat -f%z "$1") -lt 40000 ]]; then SIZE_PROBLEMS+=("$(basename "$1"): looks blank ($(stat -f%z "$1") bytes)"); fi
 }
@@ -214,23 +214,14 @@ run_mac() {
     sleep 4
     # The video scene streams its clip from the website; give it time to start playing.
     if [[ "$NAME_OF" == videoSet ]]; then sleep "${VIDEO_WAIT:-10}"; fi
-    # The app sizes its own window to 1440x900 points (2880x1800 on a Retina display) in screenshot
-    # mode, so this needs no Accessibility permission.
+    # In screenshot mode the app sizes its own window to the biggest App Store size that fits the
+    # screen (2880x1800, or 2560x1600 on a display scaled for larger text), so this needs no
+    # Accessibility permission.
     sleep 2
     WID=$(swift "$REPO/scripts/windowid.swift" "$PID")
     screencapture -o -x -l"$WID" "$OUT_DIR/${TAG}_en_${n}_${NAME_OF}.png"
     kill "$PID" 2>/dev/null || true
     check_size "$OUT_DIR/${TAG}_en_${n}_${NAME_OF}.png" "$TAG"
-  done
-  # Half of 2880x1800 means the capture came out at one pixel per point.
-  local f got
-  for f in "$OUT_DIR/${TAG}_en_"*.png; do
-    [[ -e "$f" ]] || continue
-    got=$(sips -g pixelWidth -g pixelHeight "$f" | awk '/pixelWidth/{w=$2}/pixelHeight/{h=$2}END{print w"x"h}')
-    if [[ "$got" == 1440x900 ]]; then
-      SIZE_PROBLEMS+=("$(basename "$f"): 1440x900 is one pixel per point, half the 2880x1800 a Retina capture should give; copy the output above into the chat")
-      break
-    fi
   done
 }
 
