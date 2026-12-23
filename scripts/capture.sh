@@ -120,9 +120,12 @@ run_simulator() {
     TEST_RUNNER_SCREENSHOT_DEVICE="$TAG" \
     TEST_RUNNER_SCREENSHOT_LANG="$LANG_CODE" \
     TEST_RUNNER_SCREENSHOT_ORIENTATION="$ORIENT" \
-    xcodebuild test "${PROJECT_ARGS[@]}" -scheme "$SCHEME" -configuration Debug \
+    # A failed scene shouldn't lose the others: export what passed, and list the failure at the end.
+    if ! xcodebuild test "${PROJECT_ARGS[@]}" -scheme "$SCHEME" -configuration Debug \
       -destination "platform=iOS Simulator,id=$UDID" \
-      "${ONLY[@]}" -resultBundlePath "$RESULT" -quiet
+      "${ONLY[@]}" -resultBundlePath "$RESULT" -quiet; then
+      SIZE_PROBLEMS+=("$TAG [$LANG_CODE]: some scenes failed (see 'Failing tests' above); the rest were exported")
+    fi
 
     xcrun xcresulttool export attachments --path "$RESULT" --output-path "$EXPORT"
 

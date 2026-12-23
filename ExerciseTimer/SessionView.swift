@@ -430,8 +430,9 @@ struct SessionView: View {
     /// nil when it has none, videos are off, or this is a timer.
     private var videoURL: URL? {
 #if DEBUG
-        // Screenshot scenes stay as they were captured, with no network.
-        if ScreenshotMode.isActive { return nil }
+        // Screenshot scenes stay as they were captured, with no network, except the one scene
+        // that shows a video (videoSet).
+        if ScreenshotMode.isActive && ScreenshotMode.scene != .videoSet { return nil }
 #endif
         guard kind == .workout, let index = engine.headlineExerciseIndex(),
               engine.exercises.indices.contains(index) else { return nil }

@@ -23,7 +23,17 @@ struct LoopingVideoView: View {
 #if DEBUG
         LoopingPlayerRepresentable(url: url, gravity: gravity, onPlaying: { playing = true })
             .accessibilityLabel("Exercise demonstration video")
-            .captureID(playing ? "video.playing" : "video.loading")
+            .overlay(alignment: .topLeading) {
+                // A tiny marker of its own: an identifier on the player view itself isn't
+                // always visible to UI tests.
+                if playing {
+                    Color.clear.frame(width: 2, height: 2)
+                        .accessibilityElement()
+                        .accessibilityLabel("video playing")
+                        .captureID("video.playing")
+                        .allowsHitTesting(false)
+                }
+            }
 #else
         LoopingPlayerRepresentable(url: url, gravity: gravity)
             .accessibilityLabel("Exercise demonstration video")
