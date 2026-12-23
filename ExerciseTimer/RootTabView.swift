@@ -123,7 +123,7 @@ struct RootTabView: View {
             }
             Tab("Library", systemImage: "books.vertical", value: .library) {
                 NavigationStack {
-                    LibraryView(onAdd: addFromLibrary)
+                    LibraryView(onAdd: addFromLibrary, onAddCustom: addCustomFromLibrary)
                 }
             }
         }
@@ -226,6 +226,16 @@ struct RootTabView: View {
         exercise.isTimeBased = ["core-stability", "stretch", "mobility", "breathing", "carry", "cardio"].contains(entry.pattern ?? "")
         exercise.sets = 3
         if !exercise.isTimeBased { exercise.targetReps = 10 }
+        workoutAppendRequest = exercise
+    }
+
+    /// Adds one of the person's own exercises from the Library: rep-based, 3 × 10, like a typed one.
+    private func addCustomFromLibrary(_ name: String) {
+        var exercise = Exercise()
+        exercise.name = name
+        exercise.isTimeBased = false
+        exercise.sets = 3
+        exercise.targetReps = 10
         workoutAppendRequest = exercise
     }
 

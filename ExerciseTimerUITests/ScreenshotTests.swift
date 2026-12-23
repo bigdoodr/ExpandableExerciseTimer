@@ -74,6 +74,11 @@ final class ScreenshotTests: XCTestCase {
         try capture("10", "createPlan", waitFor: "createPlan.form")
     }
 
+    /// 3.1: the Library with My Exercises at the top and starred favorites.
+    @MainActor func test11_library() throws {
+        try capture("11", "library", waitFor: "library.list")
+    }
+
     // MARK: - Video clip (Phase 3)
 
     /// The slow pass recorded for the App Preview and header video: capture/record script runs this

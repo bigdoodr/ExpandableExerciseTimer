@@ -165,12 +165,62 @@ final class CustomExercises {
 
     func remove(atOffsets offsets: IndexSet) {
         for index in offsets.sorted(by: >) where names.indices.contains(index) {
+            FavoriteExercises.shared.forget(custom: names[index])
             names.remove(at: index)
         }
         save()
     }
 
+    /// The person's exercises the Library lists: those the exercise file hasn't since added
+    /// under the same name (the Library shows that entry instead).
+    var libraryNames: [String] {
+        names.filter { ExerciseDatabase.shared.entry(named: $0) == nil }
+    }
+
     private func save() {
         AppDefaults.store.set(names, forKey: Self.storeKey)
+    }
+}
+
+/// Exercises the person starred, from the Library or Settings > My Exercises: database exercises
+/// by id, their own exercises by name. Kept on this device only, like My Exercises.
+@MainActor
+@Observable
+final class FavoriteExercises {
+    static let shared = FavoriteExercises()
+
+    private static let storeKey = "favoriteExercises_v1"
+
+    private(set) var keys: Set<String>
+
+    private init() {
+        keys = Set(AppDefaults.store.stringArray(forKey: Self.storeKey) ?? [])
+    }
+
+    static func key(for entry: ExerciseEntry) -> String { "catalog:" + entry.id }
+    static func key(custom name: String) -> String {
+        "custom:" + name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    }
+
+    var isEmpty: Bool { keys.isEmpty }
+
+    func isFavorite(_ entry: ExerciseEntry) -> Bool { keys.contains(Self.key(for: entry)) }
+    func isFavorite(custom name: String) -> Bool { keys.contains(Self.key(custom: name)) }
+
+    func toggle(_ entry: ExerciseEntry) { toggle(Self.key(for: entry)) }
+    func toggle(custom name: String) { toggle(Self.key(custom: name)) }
+
+    /// Drops a removed My Exercises name, so a later exercise of the same name starts unstarred.
+    func forget(custom name: String) {
+        if keys.remove(Self.key(custom: name)) != nil { save() }
+    }
+
+    private func toggle(_ key: String) {
+        if keys.contains(key) { keys.remove(key) } else { keys.insert(key) }
+        save()
+    }
+
+    private func save() {
+        AppDefaults.store.set(keys.sorted(), forKey: Self.storeKey)
     }
 }

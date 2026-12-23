@@ -38,6 +38,7 @@ enum ScreenshotMode {
         switch scene {
         case .plan, .createPlan: return .plan
         case .routines: return .routines
+        case .library: return .library
         case .timer: return .timers
         default: return .exercises
         }
@@ -94,6 +95,10 @@ enum ScreenshotMode {
         if let data = try? JSONEncoder().encode(upperPush) { defaults.set(data, forKey: "savedExercises") }
         if let data = try? JSONEncoder().encode(tabata) { defaults.set(data, forKey: "savedTimers") }
         defaults.set(true, forKey: "keepScreenAwake")
+        // The Library scene: two of the person's own exercises at the top, and a few starred moves.
+        defaults.set(["Sandbag Over Shoulder", "Sled Push"], forKey: "customExercises_v1")
+        defaults.set(["catalog:barbell-bench-press", "catalog:close-grip-push-ups", "catalog:db-flat-bench-press",
+                      "catalog:db-overhead-press", "custom:sled push"], forKey: "favoriteExercises_v1")
     }
 
     // MARK: Seed: history and plan

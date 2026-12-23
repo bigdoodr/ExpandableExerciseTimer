@@ -4,13 +4,14 @@ import SwiftUI
 /// Broad groups of movement patterns for the Library's category picker. The list stays
 /// sectioned by pattern; a category narrows it to the patterns it covers.
 enum LibraryCategory: String, CaseIterable, Identifiable {
-    case all, push, pull, legs, core, conditioning, mobility
+    case all, favorites, push, pull, legs, core, conditioning, mobility
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .all: "All"
+        case .favorites: "Favorites"
         case .push: "Push"
         case .pull: "Pull"
         case .legs: "Legs"
@@ -20,10 +21,10 @@ enum LibraryCategory: String, CaseIterable, Identifiable {
         }
     }
 
-    /// The pattern ids in this category; nil for All.
+    /// The pattern ids in this category; nil for All and Favorites.
     var patterns: Set<String>? {
         switch self {
-        case .all: nil
+        case .all, .favorites: nil
         case .push: ["push-horizontal", "push-vertical", "fly", "shoulder-raise", "elbow-extension"]
         case .pull: ["pull-horizontal", "pull-vertical", "shoulder-rotation", "curl", "grip"]
         case .legs: ["squat", "lunge", "hinge", "bridge", "leg-curl", "hip-abduction", "calf"]
@@ -35,10 +36,14 @@ enum LibraryCategory: String, CaseIterable, Identifiable {
 }
 
 /// The Library tab: every exercise in the shared exercise file, grouped by movement, with its
-/// demo video, muscles, equipment and form cues. Hosted in a `NavigationStack` by `RootTabView`.
+/// demo video, muscles, equipment and form cues, plus the person's own exercises (My Exercises) at
+/// the top. Any of them can be starred, and the Favorites category shows only starred ones.
+/// Hosted in a `NavigationStack` by `RootTabView`.
 struct LibraryView: View {
     /// Adds an exercise to the Exercises tab's builder.
     var onAdd: (ExerciseEntry) -> Void = { _ in }
+    /// Adds one of the person's own exercises, by name, to the Exercises tab's builder.
+    var onAddCustom: (String) -> Void = { _ in }
 
     /// The id the equipment filter uses for exercises that need nothing.
     static let noEquipmentID = "_none"
@@ -51,6 +56,8 @@ struct LibraryView: View {
     @AppStorage("libraryShowCues", store: AppDefaults.store) private var showCues = false
 
     private var database: ExerciseDatabase { .shared }
+    private var customs: CustomExercises { .shared }
+    private var favorites: FavoriteExercises { .shared }
 
     private struct PatternGroup: Identifiable {
         let id: String
@@ -61,6 +68,7 @@ struct LibraryView: View {
     private var filtersActive: Bool { videosOnly || !equipmentFilter.isEmpty }
 
     private func passesFilters(_ entry: ExerciseEntry) -> Bool {
+        if category == .favorites && !favorites.isFavorite(entry) { return false }
         if videosOnly && entry.video == nil { return false }
         if let patterns = category.patterns, !patterns.contains(entry.pattern ?? "") { return false }
         if !equipmentFilter.isEmpty {
@@ -98,8 +106,22 @@ struct LibraryView: View {
         return out
     }
 
+    /// The person's own exercises to list above the database's. They have no movement, equipment
+    /// or video on file, so they show under All and Favorites, and not while a filter is on.
+    private var customNames: [String] {
+        guard !filtersActive, category == .all || category == .favorites else { return [] }
+        var names = customs.libraryNames
+        if category == .favorites { names = names.filter { favorites.isFavorite(custom: $0) } }
+        let typed = SearchKey(searchText)
+        guard !typed.compact.isEmpty else { return names }
+        return names.compactMap { name in SearchKey(name).rank(for: typed).map { (name, $0) } }
+            .sorted { $0.1 < $1.1 }
+            .map { $0.0 }
+    }
+
     var body: some View {
         let groups = groups
+        let customNames = customNames
         List {
             if database.library == nil {
                 ContentUnavailableView("Library Unavailable", systemImage: "books.vertical",
@@ -112,12 +134,33 @@ struct LibraryView: View {
                         Text(filterSummary)
                     }
                 }
-                if groups.isEmpty {
-                    if searchText.trimmingCharacters(in: .whitespaces).isEmpty {
+                if groups.isEmpty && customNames.isEmpty {
+                    if !searchText.trimmingCharacters(in: .whitespaces).isEmpty {
+                        ContentUnavailableView.search(text: searchText)
+                    } else if category == .favorites && !filtersActive {
+                        ContentUnavailableView("No Favorites Yet", systemImage: "star",
+                                               description: Text(Self.noFavoritesHint))
+                    } else {
                         ContentUnavailableView("No Matching Exercises", systemImage: "line.3.horizontal.decrease.circle",
                                                description: Text("Try another category or clear the filters."))
-                    } else {
-                        ContentUnavailableView.search(text: searchText)
+                    }
+                }
+            }
+            if !customNames.isEmpty {
+                Section("My Exercises") {
+                    ForEach(customNames, id: \.self) { name in
+                        NavigationLink {
+                            CustomExerciseDetailView(name: name, onAdd: onAddCustom)
+                        } label: {
+                            CustomLibraryRow(name: name, isFavorite: favorites.isFavorite(custom: name))
+                        }
+                        .swipeActions(edge: .leading) {
+                            favoriteButton(isFavorite: favorites.isFavorite(custom: name)) { favorites.toggle(custom: name) }
+                        }
+                        .contextMenu {
+                            favoriteButton(isFavorite: favorites.isFavorite(custom: name)) { favorites.toggle(custom: name) }
+                            Button("Add to Exercises", systemImage: "plus.circle") { onAddCustom(name) }
+                        }
                     }
                 }
             }
@@ -127,12 +170,23 @@ struct LibraryView: View {
                         NavigationLink {
                             ExerciseDetailView(entry: entry, onAdd: onAdd)
                         } label: {
-                            LibraryRow(entry: entry, equipment: equipmentNames(entry), showCues: showCues)
+                            LibraryRow(entry: entry, equipment: equipmentNames(entry), showCues: showCues,
+                                       isFavorite: favorites.isFavorite(entry))
+                        }
+                        .swipeActions(edge: .leading) {
+                            favoriteButton(isFavorite: favorites.isFavorite(entry)) { favorites.toggle(entry) }
+                        }
+                        .contextMenu {
+                            favoriteButton(isFavorite: favorites.isFavorite(entry)) { favorites.toggle(entry) }
+                            Button("Add to Exercises", systemImage: "plus.circle") { onAdd(entry) }
                         }
                     }
                 }
             }
         }
+#if DEBUG
+        .captureID("library.list")
+#endif
         .navigationTitle("Library")
         .searchable(text: $searchText, prompt: "Search exercises")
         .refreshable { await database.refresh(force: true) }
@@ -141,6 +195,23 @@ struct LibraryView: View {
                 filterMenu
             }
         }
+    }
+
+#if os(macOS)
+    private static let noFavoritesHint = "Right-click an exercise and choose Add to Favorites, or click the star on its page. Your own exercises can be starred too."
+#else
+    private static let noFavoritesHint = "Swipe an exercise to the right, or tap the star on its page. Your own exercises can be starred too."
+#endif
+
+    /// Stars or unstars a row; used for its swipe action and its context menu.
+    private func favoriteButton(isFavorite: Bool, toggle: @escaping () -> Void) -> some View {
+        Button {
+            toggle()
+        } label: {
+            Label(isFavorite ? "Remove from Favorites" : "Add to Favorites",
+                  systemImage: isFavorite ? "star.slash" : "star")
+        }
+        .tint(.yellow)
     }
 
     /// A row of category buttons above the list.
@@ -152,12 +223,17 @@ struct LibraryView: View {
                     Button {
                         category = option
                     } label: {
-                        Text(option.title)
-                            .font(.subheadline.weight(selected ? .semibold : .regular))
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
-                            .background(Capsule().fill(selected ? Color.accentColor : Color.gray.opacity(0.15)))
-                            .foregroundStyle(selected ? Color.white : Color.primary)
+                        Label {
+                            Text(option.title)
+                        } icon: {
+                            if option == .favorites { Image(systemName: selected ? "star.fill" : "star") }
+                        }
+                        .labelStyle(CategoryChipLabelStyle())
+                        .font(.subheadline.weight(selected ? .semibold : .regular))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(Capsule().fill(selected ? Color.accentColor : Color.gray.opacity(0.15)))
+                        .foregroundStyle(selected ? Color.white : Color.primary)
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(selected ? .isSelected : [])
@@ -217,7 +293,11 @@ struct LibraryView: View {
             parts.append("Equipment: " + names.joined(separator: ", "))
         }
         if videosOnly { parts.append("With video only") }
-        return parts.joined(separator: " · ")
+        var summary = parts.joined(separator: " · ")
+        if !customs.libraryNames.isEmpty && (category == .all || category == .favorites) {
+            summary += ". My Exercises are hidden while a filter is on."
+        }
+        return summary
     }
 
     private func equipmentNames(_ entry: ExerciseEntry) -> String {
@@ -227,15 +307,63 @@ struct LibraryView: View {
     }
 }
 
-private struct LibraryRow: View {
-    let entry: ExerciseEntry
-    let equipment: String
-    var showCues = false
+/// A category chip's title, with its icon (if any) before it.
+private struct CategoryChipLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 4) {
+            configuration.icon
+            configuration.title
+        }
+    }
+}
+
+/// The star beside a favorite's name.
+private struct FavoriteMark: View {
+    var body: some View {
+        Image(systemName: "star.fill")
+            .font(.caption)
+            .foregroundStyle(.yellow)
+            .accessibilityLabel("Favorite")
+    }
+}
+
+/// One of the person's own exercises in the Library list.
+private struct CustomLibraryRow: View {
+    let name: String
+    let isFavorite: Bool
 
     var body: some View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(entry.name)
+                HStack(spacing: 6) {
+                    Text(name)
+                    if isFavorite { FavoriteMark() }
+                }
+                Text("Your exercise")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Image(systemName: "person.crop.circle")
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+private struct LibraryRow: View {
+    let entry: ExerciseEntry
+    let equipment: String
+    var showCues = false
+    var isFavorite = false
+
+    var body: some View {
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text(entry.name)
+                    if isFavorite { FavoriteMark() }
+                }
                 Text(equipment)
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -294,6 +422,7 @@ struct ExerciseDetailView: View {
 
     private var database: ExerciseDatabase { .shared }
     private var videos: ExerciseVideos { .shared }
+    private var favorites: FavoriteExercises { .shared }
 
     private func names(_ ids: [String], in list: [(id: String, name: String)]) -> String {
         ids.map { id in list.first { $0.id == id }?.name ?? id }.joined(separator: ", ")
@@ -379,6 +508,11 @@ struct ExerciseDetailView: View {
 #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
 #endif
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                FavoriteToggleButton(isFavorite: favorites.isFavorite(entry)) { favorites.toggle(entry) }
+            }
+        }
     }
 
     @ViewBuilder
@@ -395,6 +529,71 @@ struct ExerciseDetailView: View {
             Section {
                 Text("Videos are off. Turn them on in Settings > Videos.")
                     .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+/// The star in an exercise page's toolbar.
+struct FavoriteToggleButton: View {
+    let isFavorite: Bool
+    let toggle: () -> Void
+
+    var body: some View {
+        Button {
+            toggle()
+        } label: {
+            Label(isFavorite ? "Remove from Favorites" : "Add to Favorites",
+                  systemImage: isFavorite ? "star.fill" : "star")
+        }
+        .tint(isFavorite ? Color.yellow : nil)
+        .help(isFavorite ? "Remove from Favorites" : "Add to Favorites")
+    }
+}
+
+/// One of the person's own exercises, opened from the Library: there's nothing on file for it
+/// but its name, so the page offers the star and Add to Exercises.
+struct CustomExerciseDetailView: View {
+    let name: String
+    var onAdd: ((String) -> Void)? = nil
+
+    @State private var added = false
+
+    private var favorites: FavoriteExercises { .shared }
+
+    var body: some View {
+        List {
+#if os(macOS)
+            Text(name)
+                .font(.title2.bold())
+                .listRowSeparator(.hidden)
+                .accessibilityAddTraits(.isHeader)
+#endif
+            Section {
+                Label("Your exercise", systemImage: "person.crop.circle")
+            } footer: {
+                Text("You added this exercise by typing its name. It has no video or form cues. Manage your exercises in Settings > My Exercises.")
+            }
+            if let onAdd {
+                Section {
+                    Button {
+                        onAdd(name)
+                        added = true
+                    } label: {
+                        Label(added ? "Added to Exercises" : "Add to Exercises",
+                              systemImage: added ? "checkmark.circle.fill" : "plus.circle.fill")
+                    }
+                    .disabled(added)
+                }
+            }
+        }
+        .navigationTitle(name)
+#if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+#endif
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                FavoriteToggleButton(isFavorite: favorites.isFavorite(custom: name)) { favorites.toggle(custom: name) }
             }
         }
     }

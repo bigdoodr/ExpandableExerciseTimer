@@ -74,13 +74,13 @@ struct OnboardingView: View {
         #if os(macOS)
         let welcomeDescription = "Five tabs. Exercises builds workouts with weight and target reps. Timers runs plain countdowns and prompts for anything that isn't a workout. Plan, Routines and Library help you decide what to train."
         let buildDescription = "Click \"Add Exercise\", then click the row to set the name, sets and duration. Start typing a name to pick from the exercise list, and click the info button beside it for how-to and a video. Choose Time-Based (automatic countdown) or Rep-Based (you mark each set done). Right-click an exercise and choose \"Superset with Previous\" to chain it with the one above."
-        let planDescription = "Plan builds a progressive four-week plan from your goal, training days and equipment, or runs a program like a classic 5×5, and each session adjusts to what you logged. Library lists hundreds of exercises with demo videos, the muscles they work and form cues, ready to add to your workout."
+        let planDescription = "Plan builds a progressive four-week plan from your goal, training days and equipment, or runs a program like a classic 5×5, and each session adjusts to what you logged. Library lists hundreds of exercises with demo videos, the muscles they work and form cues, plus your own exercises, ready to add to your workout. Right-click one to add it to Favorites."
         let routinesDescription = "The Routines tab holds built-in programs and your saved routines in folders, and Browse Routines adds more from the website. Click \"Save as Routine…\" to keep your list, click a saved routine to edit it, or right-click it to export. Siri and Shortcuts can start saved routines hands-free."
         let readyDescription = "Click \"Start Workout\" to begin. Log the reps and weight you actually did, and next time each exercise shows what you did before. A sound plays when each exercise or rest ends. Settings (the gear on the Exercises tab) has videos, Plan reminders and iCloud sync, and reopens this guide."
         #else
         let welcomeDescription = "Five tabs. Exercises builds workouts that track weight and reps and save to the Health app. Timers runs plain countdowns and prompts for anything else, like stretching or study intervals, and never records to Health. Plan, Routines and Library help you decide what to train."
         let buildDescription = "Tap \"Add Exercise\", then tap the row to set the name, sets and duration. Start typing a name to pick from the exercise list, and tap the info button beside it for how-to and a video. Choose Time-Based (automatic countdown) or Rep-Based (you mark each set done). Swipe an exercise right and tap \"Superset\" to chain it with the one above."
-        let planDescription = "Plan builds a progressive four-week plan from your goal, training days and equipment, or runs a program like a classic 5×5, and each session adjusts to what you logged. Library lists hundreds of exercises with demo videos, the muscles they work and form cues, ready to add to your workout."
+        let planDescription = "Plan builds a progressive four-week plan from your goal, training days and equipment, or runs a program like a classic 5×5, and each session adjusts to what you logged. Library lists hundreds of exercises with demo videos, the muscles they work and form cues, plus your own exercises, ready to add to your workout. Swipe one right to add it to Favorites."
         let routinesDescription = "The Routines tab holds built-in programs and your saved routines in folders, and Browse Routines adds more from the website. Tap \"Save as Routine…\" to keep your list, tap a saved routine to edit it, or swipe it to export. Siri and Shortcuts can start saved routines hands-free."
         let readyDescription = "Tap \"Start Workout\" to begin, and log the reps and weight you actually did; next time each exercise shows what you did before. On Apple Watch, press and hold \"Reps Complete\" to confirm a set. Settings (the gear on the Exercises tab) has Heart Rate Zones, videos, Plan reminders, iCloud sync and this guide."
         #endif
@@ -275,21 +275,24 @@ struct OnboardingView: View {
                     symbol: "text.magnifyingglass",
                     color: .teal,
                     title: "Name Suggestions",
-                    description: "Start typing an exercise name and pick from matching exercises. Anything that isn't in the list is saved as your own exercise and suggested next time. Manage them in Settings > My Exercises."
+                    description: "Start typing an exercise name and pick from matching exercises. Anything that isn't in the list is saved as your own exercise and suggested next time. Find them at the top of the Library, or manage them in Settings > My Exercises."
                 )
             ),
         ])
 
-        // Later 3.1 builds: workout videos, Library filters, Plan reminders, iCloud sync and history.
+        // Later 3.1 builds: workout videos, Library filters, Plan reminders, iCloud sync and history,
+        // and favorites with My Exercises in the Library.
         // Tagged 88, the first Xcode Cloud build after 87 (Dec 19), so internal testers see them too.
         #if os(macOS)
         let videoDescription = "When an exercise has a demo video, the workout screen plays it with the countdown and progress over it. On the Exercises tab, click the info button beside an exercise for its instructions and video. Choose Stream, Download or Off in Settings > Videos."
         let remindersDescription = "Turn on Plan Day Reminders in Settings for a notification on each day your plan has a workout, at the time you pick. It names the session that's up next, and clicking it opens the Plan tab. Click your plan's name to rename it."
         let syncDescription = "Turn on Sync with iCloud in Settings to keep your logged workouts and your plan the same on every iPhone, iPad and Mac signed in to your Apple Account. It stays off until you turn it on. Settings > Workout History lists every workout; right-click one to delete it."
+        let favoritesDescription = "Right-click any exercise in the Library, or click the star on its page, to add it to Favorites, then pick Favorites above the list to see only those. Your own exercises now sit at the top of the Library under My Exercises, ready to add to a workout, and you can star them there or in Settings > My Exercises."
         #else
         let videoDescription = "When an exercise has a demo video, the workout screen plays it with the countdown, heart rate and progress over it. On the Exercises tab, tap the info button beside an exercise for its instructions and video. Choose Stream, Download or Off in Settings > Videos."
         let remindersDescription = "Turn on Plan Day Reminders in Settings for a notification on each day your plan has a workout, at the time you pick. It names the session that's up next, and tapping it opens the Plan tab. Tap your plan's name to rename it."
         let syncDescription = "Turn on Sync with iCloud in Settings to keep your logged workouts and your plan the same on every iPhone, iPad and Mac signed in to your Apple Account. It stays off until you turn it on. Settings > Workout History lists every workout; swipe one to delete it."
+        let favoritesDescription = "Swipe any exercise in the Library to the right, or tap the star on its page, to add it to Favorites, then pick Favorites above the list to see only those. Your own exercises now sit at the top of the Library under My Exercises, ready to add to a workout, and you can star them there or in Settings > My Exercises."
         #endif
         let laterRelease = AppRelease(version: [3, 1], build: 88)
         items.append(contentsOf: [
@@ -327,6 +330,15 @@ struct OnboardingView: View {
                     color: .blue,
                     title: "iCloud Sync & Workout History",
                     description: syncDescription
+                )
+            ),
+            WhatsNewItem(
+                introducedIn: laterRelease,
+                step: OnboardingStep(
+                    symbol: "star.fill",
+                    color: .yellow,
+                    title: "Favorites & My Exercises",
+                    description: favoritesDescription
                 )
             ),
         ])

@@ -9,14 +9,14 @@ import Foundation
 // `WatchWorkoutView` shows the frozen engine directly.
 
 enum ScreenshotScene: String, CaseIterable {
-    case plan, manualSet, superset, timedSuperset, restLog, overview, recap, routines, timer, createPlan
+    case plan, manualSet, superset, timedSuperset, restLog, overview, recap, routines, timer, createPlan, library
 
     /// The session kind this scene runs as a frozen session, or `nil` for non-session scenes.
     var sessionKind: SessionKind? {
         switch self {
         case .manualSet, .superset, .timedSuperset, .restLog, .overview, .recap: return .workout
         case .timer: return .timer
-        case .plan, .routines, .createPlan: return nil
+        case .plan, .routines, .createPlan, .library: return nil
         }
     }
 
@@ -188,7 +188,7 @@ enum ScreenshotScenes {
             // Tabata, third break, 4 s in: 0:06 left.
             return frozen(play(tabata, from: start, toStep: 5), elapsedInStep: 4, kind: .timer, name: "Tabata")
 
-        case .plan, .routines, .createPlan:
+        case .plan, .routines, .createPlan, .library:
             return nil
         }
     }
