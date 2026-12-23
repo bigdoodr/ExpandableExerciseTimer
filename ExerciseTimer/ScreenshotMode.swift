@@ -4,6 +4,9 @@ import Foundation
 #if canImport(UIKit)
 import UIKit
 #endif
+#if os(macOS)
+import AppKit
+#endif
 
 // MARK: - Screenshot mode
 //
@@ -44,6 +47,28 @@ enum ScreenshotMode {
         default: return .exercises
         }
     }
+
+    // MARK: Mac window
+
+#if os(macOS)
+    /// Sizes the main window for an App Store capture: 1440 x 900 points, which is 2880 x 1800 pixels
+    /// on a Retina display. The app does this itself, so the capture script needs no Accessibility
+    /// permission to resize it. On a display that isn't Retina the capture comes out 1440 x 900, and
+    /// the capture script says so.
+    static func sizeMacWindow() {
+        guard isActive else { return }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            guard let window = NSApp.windows.first(where: { $0.isVisible && $0.sheetParent == nil }) else { return }
+            let size = NSSize(width: 1440, height: 900)
+            let visible = (window.screen ?? NSScreen.main)?.visibleFrame
+                ?? NSRect(x: 0, y: 0, width: size.width, height: size.height + 40)
+            window.setFrame(NSRect(x: visible.minX, y: visible.maxY - size.height, width: size.width, height: size.height),
+                            display: true)
+            NSApp.activate(ignoringOtherApps: true)
+        }
+    }
+#endif
 
     // MARK: Isolated storage
 

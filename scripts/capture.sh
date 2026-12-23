@@ -58,7 +58,6 @@ DEVICES=(
 )
 # Mac: window captures of these scenes (screencapture -l), window sized for 2880x1800 on a Retina display.
 MAC_SCENES="01 02 06 07 11 12 13"
-MAC_WINDOW_POINTS="1440x900"
 # Expected pixel size per tag, checked after export (App Store Connect screenshot specifications).
 expect_for() {
   case "$1" in
@@ -206,7 +205,6 @@ run_mac() {
   # app running this script, and an unlocked display.
   screencapture -x "$WORK_DIR/.probe.png" 2>/dev/null || { echo "Mac capture needs Screen Recording permission and an unlocked display; skipping."; return 1; }
   trap 'pkill -x "$(basename "$BIN")" 2>/dev/null || true' RETURN
-  W=${MAC_WINDOW_POINTS%x*}; H=${MAC_WINDOW_POINTS#*x}
   for n in $MAC_SCENES; do
     NAME_OF="$(scene_for "$n")"
     pkill -x "$(basename "$BIN")" 2>/dev/null || true
@@ -215,13 +213,23 @@ run_mac() {
     sleep 4
     # The video scene streams its clip from the website; give it time to start playing.
     if [[ "$NAME_OF" == videoSet ]]; then sleep "${VIDEO_WAIT:-10}"; fi
-    # Size and place the window so a window capture is exactly 2880x1800 on a Retina display.
-    osascript -e "tell application \"System Events\" to tell (first process whose unix id is $PID) to set {position, size} of window 1 to {{0, 40}, {$W, $H}}" || true
+    # The app sizes its own window to 1440x900 points (2880x1800 on a Retina display) in screenshot
+    # mode, so this needs no Accessibility permission.
     sleep 2
     WID=$(swift "$REPO/scripts/windowid.swift" "$PID")
     screencapture -o -x -l"$WID" "$OUT_DIR/${TAG}_en_${n}_${NAME_OF}.png"
     kill "$PID" 2>/dev/null || true
     check_size "$OUT_DIR/${TAG}_en_${n}_${NAME_OF}.png" "$TAG"
+  done
+  # Half of 2880x1800 means the window was on a display that isn't Retina.
+  local f got
+  for f in "$OUT_DIR/${TAG}_en_"*.png; do
+    [[ -e "$f" ]] || continue
+    got=$(sips -g pixelWidth -g pixelHeight "$f" | awk '/pixelWidth/{w=$2}/pixelHeight/{h=$2}END{print w"x"h}')
+    if [[ "$got" == 1440x900 ]]; then
+      SIZE_PROBLEMS+=("$(basename "$f"): 1440x900 means the window was on a display that isn't Retina; drag the app's windows to a Retina display (such as a MacBook's) and rerun")
+      break
+    fi
   done
 }
 

@@ -144,6 +144,7 @@ struct SessionView: View {
                         ToolbarItem(placement: .confirmationAction) { Button("Done") { showPlan = false } }
                     }
             }
+            .macSheetSize(minWidth: 560, minHeight: 680)
         }
     }
 
