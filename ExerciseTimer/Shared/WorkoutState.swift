@@ -159,13 +159,16 @@ struct Routine: Identifiable, Codable, Equatable {
     /// and revision there. `nil` for routines the person made or imported.
     var feedID: String? = nil
     var feedRevision: Int? = nil
+    /// The series this routine was added from in Browse Routines, e.g. "Video Recording Plan".
+    /// The Routines tab gives each series its own section; see `seriesSection`.
+    var series: String? = nil
 
     enum CodingKeys: String, CodingKey {
-        case id, name, exercises, kind, category, feedID, feedRevision
+        case id, name, exercises, kind, category, feedID, feedRevision, series
     }
 
     init(id: UUID = UUID(), name: String, exercises: [Exercise], kind: SessionKind = .workout, category: String? = nil,
-         feedID: String? = nil, feedRevision: Int? = nil) {
+         feedID: String? = nil, feedRevision: Int? = nil, series: String? = nil) {
         self.id = id
         self.name = name
         self.exercises = exercises
@@ -173,6 +176,7 @@ struct Routine: Identifiable, Codable, Equatable {
         self.category = category
         self.feedID = feedID
         self.feedRevision = feedRevision
+        self.series = series
     }
 
     // Both `init(from:)` and `encode(to:)` are marked `nonisolated` explicitly (the latter
@@ -190,6 +194,7 @@ struct Routine: Identifiable, Codable, Equatable {
         category = try container.decodeIfPresent(String.self, forKey: .category)
         feedID = try container.decodeIfPresent(String.self, forKey: .feedID)
         feedRevision = try container.decodeIfPresent(Int.self, forKey: .feedRevision)
+        series = try container.decodeIfPresent(String.self, forKey: .series)
     }
 
     nonisolated func encode(to encoder: Encoder) throws {
@@ -201,6 +206,7 @@ struct Routine: Identifiable, Codable, Equatable {
         try container.encodeIfPresent(category, forKey: .category)
         try container.encodeIfPresent(feedID, forKey: .feedID)
         try container.encodeIfPresent(feedRevision, forKey: .feedRevision)
+        try container.encodeIfPresent(series, forKey: .series)
     }
 }
 

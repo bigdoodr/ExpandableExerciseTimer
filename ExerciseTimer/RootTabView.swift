@@ -163,6 +163,9 @@ struct RootTabView: View {
             await RoutineFeed.shared.refresh()
             await ExerciseDatabase.shared.refresh()
         }
+        .onChange(of: RoutineFeed.shared.file?.revision) { _, _ in
+            moveSeriesFolders()
+        }
         .onChange(of: savedRoutines) { _, _ in
             persistRoutines()
         }
@@ -285,6 +288,13 @@ struct RootTabView: View {
            let decoded = try? JSONDecoder().decode([Routine].self, from: data) {
             savedRoutines = decoded
         }
+        moveSeriesFolders()
+    }
+
+    /// Series routines added by earlier versions sit in a folder; give them their series section.
+    private func moveSeriesFolders() {
+        let moved = RoutineFeed.movingSeriesFolders(in: savedRoutines, feed: RoutineFeed.shared.routines)
+        if moved != savedRoutines { savedRoutines = moved }
     }
 
     private func persistRoutines() {

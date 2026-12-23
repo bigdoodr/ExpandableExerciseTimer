@@ -87,11 +87,45 @@ final class RoutineFeed {
         ids.forEach { inbox.markRemoved($0) }
         inbox.save(to: AppDefaults.store, key: Self.inboxKey)
     }
+
+    /// Moves routines that earlier versions filed in a folder named for their series into the
+    /// series' own section. Ones the person filed somewhere else stay where they are.
+    static func movingSeriesFolders(in saved: [Routine], feed: [FeedRoutine]) -> [Routine] {
+        let entries = feed.filter { $0.series != nil && $0.builtInID(for: .exerciseTimer) == nil }
+        return saved.map { routine in
+            guard routine.series == nil, let folder = routine.categoryName,
+                  // Editing a routine used to drop its feed id, so fall back to its name.
+                  let entry = entries.first(where: {
+                      $0.series == folder && (routine.feedID == nil ? $0.name == routine.name : $0.id == routine.feedID)
+                  }) else { return routine }
+            var moved = routine
+            moved.series = entry.series
+            moved.category = nil
+            if moved.feedID == nil, !saved.contains(where: { $0.feedID == entry.id }) {
+                moved.feedID = entry.id
+                moved.feedRevision = entry.revision
+            }
+            return moved
+        }
+    }
 }
 
 extension Routine {
+    /// The category, trimmed; nil when it's blank.
+    var categoryName: String? {
+        guard let name = category?.trimmingCharacters(in: .whitespaces), !name.isEmpty else { return nil }
+        return name
+    }
+
+    /// The series section this routine is listed in, or nil when it belongs in My Workouts or
+    /// My Timers. Giving a series routine a category files it there instead.
+    var seriesSection: String? {
+        guard let series, !series.isEmpty, categoryName == nil || categoryName == series else { return nil }
+        return series
+    }
+
     /// A saved routine made from a feed routine, or nil if the app can't play it.
-    /// Routines in a series are filed in a folder named for the series.
+    /// Routines in a series get the series' own section in the Routines tab.
     init?(feed: FeedRoutine) {
         guard feed.isPlayable(in: .exerciseTimer) else { return nil }
         let exercises = feed.steps.map { Exercise(feed: $0, style: feed.style) }
@@ -100,9 +134,10 @@ extension Routine {
             name: feed.name,
             exercises: exercises,
             kind: feed.kind == "timer" ? .timer : .workout,
-            category: feed.series ?? feed.category,
+            category: feed.series == nil ? feed.category : nil,
             feedID: feed.id,
-            feedRevision: feed.revision
+            feedRevision: feed.revision,
+            series: feed.series
         )
     }
 }
