@@ -10,13 +10,15 @@ import Foundation
 
 enum ScreenshotScene: String, CaseIterable {
     case plan, manualSet, superset, timedSuperset, restLog, overview, recap, routines, timer, createPlan, library
+    /// 3.1: a workout with the exercise's demo video on screen, and Browse Routines.
+    case videoSet, browse
 
     /// The session kind this scene runs as a frozen session, or `nil` for non-session scenes.
     var sessionKind: SessionKind? {
         switch self {
-        case .manualSet, .superset, .timedSuperset, .restLog, .overview, .recap: return .workout
+        case .manualSet, .superset, .timedSuperset, .restLog, .overview, .recap, .videoSet: return .workout
         case .timer: return .timer
-        case .plan, .routines, .createPlan, .library: return nil
+        case .plan, .routines, .createPlan, .library, .browse: return nil
         }
     }
 
@@ -120,6 +122,18 @@ enum ScreenshotScenes {
         return [squat, pushUp, swing]
     }()
 
+    /// Bodyweight moves that have demo videos, linked to the shared exercise file by id so the
+    /// workout screen finds each one's video: Squat Jumps first, so the scene is the first set.
+    static let bodyweightBurner: [Exercise] = {
+        var squatJumps = timedExercise(41, "Squat Jumps", sets: 3, seconds: 40, rest: 20)
+        squatJumps.catalogID = "squat-jumps"
+        var pushUps = repExercise(42, "Push-Ups", sets: 3, reps: 15, rest: 45)
+        pushUps.catalogID = "push-ups"
+        var climbers = timedExercise(43, "Mountain Climbers", sets: 3, seconds: 40, rest: 20)
+        climbers.catalogID = "mountain-climbers"
+        return [squatJumps, pushUps, climbers]
+    }()
+
     /// Eight 20-second intervals with 10-second breaks.
     static let tabata: [Exercise] = [timedExercise(31, "Burpees", sets: 8, seconds: 20, rest: 10)]
 
@@ -188,7 +202,11 @@ enum ScreenshotScenes {
             // Tabata, third break, 4 s in: 0:06 left.
             return frozen(play(tabata, from: start, toStep: 5), elapsedInStep: 4, kind: .timer, name: "Tabata")
 
-        case .plan, .routines, .createPlan, .library:
+        case .videoSet:
+            // Bodyweight Burner: Squat Jumps, set 1, 14 s into its 40 s, with its video playing.
+            return frozen(play(bodyweightBurner, from: start, toStep: 0), elapsedInStep: 14, name: "Bodyweight Burner")
+
+        case .plan, .routines, .createPlan, .library, .browse:
             return nil
         }
     }

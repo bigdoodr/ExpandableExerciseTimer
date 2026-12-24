@@ -13,9 +13,31 @@ struct LoopingVideoView: View {
     let url: URL
     var gravity: AVLayerVideoGravity = .resizeAspect
 
+#if DEBUG
+    /// Screenshot captures wait for "video.playing", set once the clip has played past its first
+    /// frame, so a capture never shows a black or loading video.
+    @State private var playing = false
+#endif
+
     var body: some View {
+#if DEBUG
+        LoopingPlayerRepresentable(url: url, gravity: gravity, onPlaying: { playing = true })
+            .accessibilityLabel("Exercise demonstration video")
+            .overlay(alignment: .topLeading) {
+                // A tiny marker of its own: an identifier on the player view itself isn't
+                // always visible to UI tests.
+                if playing {
+                    Color.clear.frame(width: 2, height: 2)
+                        .accessibilityElement()
+                        .accessibilityLabel("video playing")
+                        .captureID("video.playing")
+                        .allowsHitTesting(false)
+                }
+            }
+#else
         LoopingPlayerRepresentable(url: url, gravity: gravity)
             .accessibilityLabel("Exercise demonstration video")
+#endif
     }
 }
 
@@ -24,6 +46,11 @@ final class LoopingPlayer {
     let player = AVQueuePlayer()
     private var looper: AVPlayerLooper?
     private(set) var url: URL?
+#if DEBUG
+    /// Called once, on the main queue, when the current clip has played past its first frame.
+    var onPlaying: (() -> Void)?
+    private var timeObserver: Any?
+#endif
 
     init() {
         player.isMuted = true
@@ -36,9 +63,27 @@ final class LoopingPlayer {
         player.removeAllItems()
         looper = AVPlayerLooper(player: player, templateItem: AVPlayerItem(url: newURL))
         player.play()
+#if DEBUG
+        if let timeObserver { player.removeTimeObserver(timeObserver) }
+        timeObserver = nil
+        if onPlaying != nil {
+            timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.25, preferredTimescale: 600),
+                                                          queue: .main) { [weak self] time in
+                MainActor.assumeIsolated {   // the observer runs on the main queue
+                    guard let self, time.seconds > 0.5, let callback = self.onPlaying else { return }
+                    self.onPlaying = nil
+                    callback()
+                }
+            }
+        }
+#endif
     }
 
     func stop() {
+#if DEBUG
+        if let timeObserver { player.removeTimeObserver(timeObserver) }
+        timeObserver = nil
+#endif
         player.pause()
         looper = nil
         player.removeAllItems()
@@ -50,11 +95,17 @@ final class LoopingPlayer {
 private struct LoopingPlayerRepresentable: UIViewRepresentable {
     let url: URL
     let gravity: AVLayerVideoGravity
+#if DEBUG
+    var onPlaying: (() -> Void)? = nil
+#endif
 
     func makeUIView(context: Context) -> PlayerLayerUIView {
         let view = PlayerLayerUIView()
         view.playerLayer.player = view.looping.player
         view.playerLayer.videoGravity = gravity
+#if DEBUG
+        view.looping.onPlaying = onPlaying
+#endif
         view.looping.load(url)
         return view
     }
@@ -79,11 +130,17 @@ final class PlayerLayerUIView: UIView {
 private struct LoopingPlayerRepresentable: NSViewRepresentable {
     let url: URL
     let gravity: AVLayerVideoGravity
+#if DEBUG
+    var onPlaying: (() -> Void)? = nil
+#endif
 
     func makeNSView(context: Context) -> PlayerLayerNSView {
         let view = PlayerLayerNSView()
         view.playerLayer.player = view.looping.player
         view.playerLayer.videoGravity = gravity
+#if DEBUG
+        view.looping.onPlaying = onPlaying
+#endif
         view.looping.load(url)
         return view
     }

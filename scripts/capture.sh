@@ -1,10 +1,15 @@
 #!/usr/bin/env bash
-# Captures the 3.0 App Store screenshots: runs ScreenshotTests on each simulator, then the Mac
-# window captures, and writes PNGs named <device>_<lang>_<NN>_<scene>.png into OUT_DIR.
+# Captures the App Store screenshots (3.0, plus 3.1's scenes 11 to 13): runs ScreenshotTests on
+# each simulator, then the Mac window captures, and writes PNGs named <device>_<lang>_<NN>_<scene>.png into OUT_DIR.
 #
 # Usage:  scripts/capture.sh                 all devices
 #         SCENES_ONLY="01 07" scripts/capture.sh ipad13   only those scenes
-#         scripts/capture.sh iphone69 ipad13 only these tags (iphone69 duo_outer duo_inner ipad13 mac)
+#         scripts/capture.sh iphone63 ipad13 only these tags (iphone63 iphone69 duo_outer duo_inner ipad13 mac)
+#         DEVICE_NAME="iPhone 17 Pro" scripts/capture.sh iphone63   another simulator for a single tag
+#
+# App Store Connect requires the 6.3"/6.1" size (Dynamic Island, medium: 1206x2622 or 1179x2556) and
+# scales it down for smaller iPhones. 6.9" (iphone69) is optional, so `scripts/capture.sh` with no
+# tags skips it; name it to capture it.
 #
 # The app must be a DEBUG build: screenshot mode is compiled out of Release.
 #
@@ -35,7 +40,8 @@ test_for() {
     01) echo test01_plan ;;          02) echo test02_manualSet ;;   03) echo test03_superset ;;
     04) echo test04_timedSuperset ;; 05) echo test05_restLog ;;     06) echo test06_overview ;;
     07) echo test07_recap ;;         08) echo test08_routines ;;    09) echo test09_timer ;;
-    10) echo test10_createPlan ;;    11) echo test11_library ;;
+    10) echo test10_createPlan ;;    11) echo test11_library ;;     12) echo test12_videoSet ;;
+    13) echo test13_browse ;;
   esac
 }
 scene_for() { test_for "$1" | sed -E 's/^test[0-9]+_//'; }
@@ -44,28 +50,29 @@ scene_for() { test_for "$1" | sed -E 's/^test[0-9]+_//'; }
 # Use the exact simulator names shown in Device Hub. For `direct` devices the orientation is what you
 # rotate the simulator to yourself (landscape: 2853x2007 Duo inner, 2752x2064 iPad).
 DEVICES=(
-  "iphone69|iPhone 17 Pro Max|portrait|-|01 02 03 04 05 06 07 08 09 10 11|test"
-  "duo_outer|iPhone Duo|portrait|folded (outer display)|01 02 03 04 05 07|test"
-  "duo_inner|iPhone Duo|landscape|unfolded (inner display)|01 02 03 05 06 07|direct"
-  "ipad13|iPad Pro 13-inch (M5)|landscape|-|01 02 06 07 08 11|direct"
+  "iphone63|iPhone 18 Pro|portrait|-|01 02 03 04 05 06 07 08 09 10 11 12 13|test"
+  "iphone69|iPhone 18 Pro Max|portrait|-|01 02 03 04 05 06 07 08 09 10 11 12 13|test"
+  "duo_outer|iPhone Duo|portrait|folded (outer display)|01 02 03 04 05 07 12|test"
+  "duo_inner|iPhone Duo|landscape|unfolded (inner display)|01 02 03 05 06 07 12|direct"
+  "ipad13|iPad Pro 13-inch (M5)|landscape|-|01 02 06 07 08 11 12 13|direct"
 )
 # Mac: window captures of these scenes (screencapture -l), window sized for 2880x1800 on a Retina display.
-MAC_SCENES="01 02 06 07 11"
-MAC_WINDOW_POINTS="1440x900"
+MAC_SCENES="01 02 06 07 11 12 13"
 # Expected pixel size per tag, checked after export (App Store Connect screenshot specifications).
 expect_for() {
   case "$1" in
-    iphone69)  echo 1320x2868 ;;   # 6.9": 1260x2736, 1290x2796 and 1320x2868 are all accepted
+    iphone63)  echo 1206x2622 ;;   # 6.3": 1206x2622 and 1179x2556 are accepted (the required size)
+    iphone69)  echo 1320x2868 ;;   # 6.9": 1260x2736, 1290x2796 and 1320x2868 are all accepted (optional)
     duo_outer) echo 1398x2034 ;;
     duo_inner) echo 2853x2007 ;;   # the plan also allows 2670x1878 raw
     ipad13)    echo 2064x2752 ;;
-    mac)       echo 2880x1800 ;;
+    mac)       echo "2880x1800 2560x1600" ;;   # either App Store size; the app picks the one that fits
   esac
 }
 # ----------------------------------------
 
 WANT=("$@")
-wanted() { [[ ${#WANT[@]} -eq 0 ]] && return 0; local t; for t in "${WANT[@]}"; do [[ "$t" == "$1" ]] && return 0; done; return 1; }
+wanted() { [[ ${#WANT[@]} -eq 0 ]] && [[ "$1" != iphone69 ]] && return 0; [[ ${#WANT[@]} -eq 0 ]] && return 1; local t; for t in "${WANT[@]}"; do [[ "$t" == "$1" ]] && return 0; done; return 1; }
 
 mkdir -p "$OUT_DIR" "$WORK_DIR"
 SIZE_PROBLEMS=()
@@ -74,7 +81,7 @@ check_size() {  # file tag
   local got want; want="$(expect_for "$2")"
   got=$(sips -g pixelWidth -g pixelHeight "$1" | awk '/pixelWidth/{w=$2}/pixelHeight/{h=$2}END{print w"x"h}')
   echo "  $(basename "$1")  $got"
-  if [[ -n "$want" && "$got" != "$want" ]]; then SIZE_PROBLEMS+=("$(basename "$1"): got $got, expected $want"); fi
+  if [[ -n "$want" && " $want " != *" $got "* ]]; then SIZE_PROBLEMS+=("$(basename "$1"): got $got, expected $want"); fi
   # A black frame (e.g. the Duo's inner display while folded) compresses to almost nothing.
   if [[ $(stat -f%z "$1") -lt 40000 ]]; then SIZE_PROBLEMS+=("$(basename "$1"): looks blank ($(stat -f%z "$1") bytes)"); fi
 }
@@ -83,7 +90,13 @@ run_simulator() {
   local TAG="$1" NAME="$2" ORIENT="$3" FOLD="$4" SCENES="$5"
   SCENES="${SCENES_ONLY:-$SCENES}"   # SCENES_ONLY="01 02" re-captures just those scenes
   local UDID
-  UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print([d['udid'] for r in json.load(sys.stdin)['devices'].values() for d in r if d['name']=='$NAME'][-1])")
+  UDID=$(xcrun simctl list devices available -j | python3 -I -c "import json,sys; m=[d['udid'] for r in json.load(sys.stdin)['devices'].values() for d in r if d['name']==sys.argv[1]]; print(m[-1] if m else '')" "$NAME")
+  if [[ -z "$UDID" ]]; then
+    echo "✗ $TAG: no simulator named '$NAME'. Rerun with DEVICE_NAME=\"<name>\" scripts/capture.sh $TAG, using one of:"
+    xcrun simctl list devices available | grep -E "iPhone|iPad" | sed -E 's/ \([0-9A-F-]{36}\).*//; s/^ */  /'
+    SIZE_PROBLEMS+=("$TAG: skipped, no simulator named '$NAME'")
+    return 0
+  fi
   xcrun simctl boot "$UDID" 2>/dev/null || true
   xcrun simctl bootstatus "$UDID" -b >/dev/null 2>&1 || true
   xcrun simctl status_bar "$UDID" override --time "9:41" \
@@ -106,9 +119,12 @@ run_simulator() {
     TEST_RUNNER_SCREENSHOT_DEVICE="$TAG" \
     TEST_RUNNER_SCREENSHOT_LANG="$LANG_CODE" \
     TEST_RUNNER_SCREENSHOT_ORIENTATION="$ORIENT" \
-    xcodebuild test "${PROJECT_ARGS[@]}" -scheme "$SCHEME" -configuration Debug \
+    # A failed scene shouldn't lose the others: export what passed, and list the failure at the end.
+    if ! xcodebuild test "${PROJECT_ARGS[@]}" -scheme "$SCHEME" -configuration Debug \
       -destination "platform=iOS Simulator,id=$UDID" \
-      "${ONLY[@]}" -resultBundlePath "$RESULT" -quiet
+      "${ONLY[@]}" -resultBundlePath "$RESULT" -quiet; then
+      SIZE_PROBLEMS+=("$TAG [$LANG_CODE]: some scenes failed (see 'Failing tests' above); the rest were exported")
+    fi
 
     xcrun xcresulttool export attachments --path "$RESULT" --output-path "$EXPORT"
 
@@ -176,7 +192,8 @@ run_direct() {
 
 run_mac() {
   local TAG=mac
-  echo "▶︎ mac scenes: $MAC_SCENES"
+  local MAC_LIST="${SCENES_ONLY:-$MAC_SCENES}"   # SCENES_ONLY="06" re-captures just those scenes
+  echo "▶︎ mac scenes: $MAC_LIST"
   local DD="$WORK_DIR/mac-dd"
   xcodebuild "${PROJECT_ARGS[@]}" -scheme "$SCHEME" -configuration Debug \
     -destination "platform=macOS" -derivedDataPath "$DD" -quiet build
@@ -188,16 +205,25 @@ run_mac() {
   # Needs Screen Recording (screencapture) and Accessibility (window sizing) permission for the
   # app running this script, and an unlocked display.
   screencapture -x "$WORK_DIR/.probe.png" 2>/dev/null || { echo "Mac capture needs Screen Recording permission and an unlocked display; skipping."; return 1; }
+  # macOS keeps a window out of the Dock's space, and with the Dock showing, a 1512x982 display has
+  # about 884 points of height: too few for a 1440x900-point (2880x1800-pixel) window.
+  if [[ "$(defaults read com.apple.dock autohide 2>/dev/null)" != 1 && -z "${KEEP_DOCK:-}" ]]; then
+    echo "Hide the Dock first: press Option-Command-D, then run this again. Press it again when the"
+    echo "captures are done to bring the Dock back. (KEEP_DOCK=1 skips this check.)"
+    return 1
+  fi
   trap 'pkill -x "$(basename "$BIN")" 2>/dev/null || true' RETURN
-  W=${MAC_WINDOW_POINTS%x*}; H=${MAC_WINDOW_POINTS#*x}
-  for n in $MAC_SCENES; do
+  for n in $MAC_LIST; do
     NAME_OF="$(scene_for "$n")"
     pkill -x "$(basename "$BIN")" 2>/dev/null || true
     "$BIN" -screenshotMode -screenshotScene "$NAME_OF" -AppleLanguages "(en)" >/dev/null 2>&1 &
     PID=$!
     sleep 4
-    # Size and place the window so a window capture is exactly 2880x1800 on a Retina display.
-    osascript -e "tell application \"System Events\" to tell (first process whose unix id is $PID) to set {position, size} of window 1 to {{0, 40}, {$W, $H}}" || true
+    # The video scene streams its clip from the website; give it time to start playing.
+    if [[ "$NAME_OF" == videoSet ]]; then sleep "${VIDEO_WAIT:-10}"; fi
+    # In screenshot mode the app sizes its own window to the biggest App Store size that fits the
+    # screen (2880x1800, or 2560x1600 on a display scaled for larger text), so this needs no
+    # Accessibility permission.
     sleep 2
     WID=$(swift "$REPO/scripts/windowid.swift" "$PID")
     screencapture -o -x -l"$WID" "$OUT_DIR/${TAG}_en_${n}_${NAME_OF}.png"
@@ -209,6 +235,8 @@ run_mac() {
 for entry in "${DEVICES[@]}"; do
   IFS='|' read -r TAG NAME ORIENT FOLD SCENES MODE <<<"$entry"
   wanted "$TAG" || continue
+  # DEVICE_NAME picks another simulator when exactly one tag is named.
+  if [[ -n "${DEVICE_NAME:-}" && ${#WANT[@]} -eq 1 ]]; then NAME="$DEVICE_NAME"; fi
   if [[ "$MODE" == direct ]]; then run_direct "$TAG" "$NAME" "$SCENES"; else run_simulator "$TAG" "$NAME" "$ORIENT" "$FOLD" "$SCENES"; fi
 done
 wanted mac && run_mac

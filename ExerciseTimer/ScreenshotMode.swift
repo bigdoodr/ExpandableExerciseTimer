@@ -4,6 +4,9 @@ import Foundation
 #if canImport(UIKit)
 import UIKit
 #endif
+#if os(macOS)
+import AppKit
+#endif
 
 // MARK: - Screenshot mode
 //
@@ -33,16 +36,45 @@ enum ScreenshotMode {
 
     static var opensPlanSheet: Bool { scene == .overview }
     static var opensCreatePlan: Bool { scene == .createPlan }
+    static var opensBrowse: Bool { scene == .browse }
 
     static var initialTab: AppTab {
         switch scene {
         case .plan, .createPlan: return .plan
-        case .routines: return .routines
+        case .routines, .browse: return .routines
         case .library: return .library
         case .timer: return .timers
         default: return .exercises
         }
     }
+
+    // MARK: Mac window
+
+#if os(macOS)
+    /// Sizes the main window for an App Store capture: the biggest 16:10 App Store size that fits,
+    /// on a Retina display when one is connected. The app does this itself, so the
+    /// capture script needs no Accessibility permission to resize it.
+    static func sizeMacWindow() {
+        guard isActive else { return }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            guard let window = NSApp.windows.first(where: { $0.isVisible && $0.sheetParent == nil }) else { return }
+            // The biggest App Store Mac size (16:10: 2880 x 1800, 2560 x 1600, 1440 x 900 or 1280 x 800
+            // pixels) whose window fits the screen. 2880 x 1800 needs a 1440 x 900-point window, which a
+            // display scaled to 1352 x 878 points can't show, so that display gets 2560 x 1600.
+            let screen = NSScreen.screens.first(where: { $0.backingScaleFactor >= 2 }) ?? window.screen ?? NSScreen.main
+            let visible = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 940)
+            let scale = max(screen?.backingScaleFactor ?? 1, 1)
+            let pixelSizes: [NSSize] = [NSSize(width: 2880, height: 1800), NSSize(width: 2560, height: 1600),
+                                        NSSize(width: 1440, height: 900), NSSize(width: 1280, height: 800)]
+            let size = pixelSizes.map { NSSize(width: $0.width / scale, height: $0.height / scale) }
+                .first { $0.width <= visible.width && $0.height <= visible.height } ?? NSSize(width: 640, height: 400)
+            window.setFrame(NSRect(x: visible.minX, y: visible.maxY - size.height, width: size.width, height: size.height),
+                            display: true)
+            NSApp.activate(ignoringOtherApps: true)
+        }
+    }
+#endif
 
     // MARK: Isolated storage
 

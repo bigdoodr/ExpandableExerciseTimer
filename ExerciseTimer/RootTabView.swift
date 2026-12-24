@@ -144,6 +144,9 @@ struct RootTabView: View {
             checkPendingRoutine()
             showRequestedTab()
             presentOnboardingIfNeeded()
+#if DEBUG && os(macOS)
+            ScreenshotMode.sizeMacWindow()
+#endif
 #if os(iOS) && canImport(HealthKit)
 #if DEBUG
             // Screenshot mode uses faked Health values; don't let a real read replace them.

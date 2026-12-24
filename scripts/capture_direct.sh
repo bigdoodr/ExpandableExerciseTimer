@@ -78,6 +78,8 @@ for entry in "${SCENE_ARRAY[@]}"; do
     echo "✗ $scene: launch failed (see the error above)"; failed=1; continue
   fi
   sleep 5
+  # The video scene streams its clip from the website; give it time to start playing.
+  if [[ "$scene" == videoSet ]]; then sleep "${VIDEO_WAIT:-10}"; fi
   # Capture to /tmp first, then move into place from this shell. The simulator can't overwrite
   # files another process created in raw/ (e.g. the plugin's exports), even when they look writable.
   tmp="/tmp/eet_capture_$$.png"; rm -f "$tmp"
