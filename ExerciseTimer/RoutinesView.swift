@@ -2,8 +2,8 @@ import SwiftUI
 import UniformTypeIdentifiers
 import FitnessData
 
-/// The Routines tab: preloaded routines, plus saved workouts and saved timers in their own
-/// sections. Loading a routine routes it (via `onLoad`) to the builder tab matching its kind.
+/// The Routines tab: preloaded routines, a section for each series added from Browse Routines,
+/// plus saved workouts and saved timers in their own sections. Loading a routine routes it (via `onLoad`) to the builder tab matching its kind.
 struct RoutinesView: View {
     @Binding var savedRoutines: [Routine]
     let onLoad: (RoutineLoadRequest) -> Void
@@ -19,6 +19,8 @@ struct RoutinesView: View {
 #else
     @State private var showingBrowse = false
 #endif
+    /// Added series whose full routine list is showing; long ones start shortened.
+    @State private var expandedSeries: Set<String> = []
 
     /// Series names in the order their routines first appear in `PreloadedRoutines.all`.
     private var seriesNames: [String] {
@@ -39,16 +41,21 @@ struct RoutinesView: View {
         PreloadedRoutines.all.filter { $0.seriesName == nil }
     }
     private var myWorkouts: [Routine] {
-        savedRoutines.filter { $0.kind == .workout }
+        savedRoutines.filter { $0.kind == .workout && $0.seriesSection == nil }
     }
     private var myTimers: [Routine] {
-        savedRoutines.filter { $0.kind == .timer }
+        savedRoutines.filter { $0.kind == .timer && $0.seriesSection == nil }
+    }
+    /// Series with at least one routine added from Browse Routines, in the order first added.
+    private var addedSeries: [String] {
+        var seen = Set<String>()
+        return savedRoutines.compactMap(\.seriesSection).filter { seen.insert($0).inserted }
     }
 
     var body: some View {
         List {
             // Routines added on the website (fitness/v1/routines.json). Browse them and tap Add
-            // to copy one into My Workouts or My Timers.
+            // to copy one into its series' section below (or My Workouts / My Timers if it has none).
             Section {
                 NavigationLink {
                     BrowseRoutinesView(savedRoutines: $savedRoutines, onLoad: loadPreloaded)
@@ -80,6 +87,10 @@ struct RoutinesView: View {
                         }
                     }
                 }
+            }
+
+            ForEach(addedSeries, id: \.self) { series in
+                addedSeriesSection(series)
             }
 
             savedRoutinesSection(title: "My Workouts", routines: myWorkouts)
@@ -128,24 +139,41 @@ struct RoutinesView: View {
         }
     }
 
-    /// Trims a routine's category and treats blank as uncategorized.
-    private func normalizedCategory(_ routine: Routine) -> String? {
-        guard let category = routine.category?.trimmingCharacters(in: .whitespaces), !category.isEmpty else { return nil }
-        return category
-    }
-
     /// Distinct category names among `routines`, in first-appearance order. Empty when nobody
     /// has categorized anything in this group — callers use that to fall back to a flat list.
     private func categoryNames(in routines: [Routine]) -> [String] {
         var seen = Set<String>()
         var order: [String] = []
         for routine in routines {
-            if let category = normalizedCategory(routine), !seen.contains(category) {
+            if let category = routine.categoryName, !seen.contains(category) {
                 seen.insert(category)
                 order.append(category)
             }
         }
         return order
+    }
+
+    /// One added series, with its routines listed directly. A long series shows its first few.
+    @ViewBuilder
+    private func addedSeriesSection(_ series: String) -> some View {
+        let routines = savedRoutines.filter { $0.seriesSection == series }
+        let isLong = routines.count > 6
+        let isExpanded = expandedSeries.contains(series)
+        let shown = isLong && !isExpanded ? Array(routines.prefix(5)) : routines
+        Section(series) {
+            ForEach(shown) { routine in
+                SavedRoutineRow(routine: routine, onLoad: onLoad, onEdit: { editingRoutine = routine }, onExport: { exportingRoutine = routine })
+            }
+            .onDelete { indexSet in deleteRoutines(at: indexSet, from: shown) }
+            if isLong {
+                Button(isExpanded ? "Show Fewer" : "Show All \(routines.count) Routines") {
+                    withAnimation {
+                        if isExpanded { expandedSeries.remove(series) } else { expandedSeries.insert(series) }
+                    }
+                }
+                .accessibilityLabel(isExpanded ? "Show fewer routines in \(series)" : "Show all \(routines.count) routines in \(series)")
+            }
+        }
     }
 
     @ViewBuilder
@@ -164,14 +192,14 @@ struct RoutinesView: View {
                     .onDelete { indexSet in deleteRoutines(at: indexSet, from: routines) }
                 } else {
                     ForEach(categories, id: \.self) { category in
-                        let inCategory = routines.filter { normalizedCategory($0) == category }
+                        let inCategory = routines.filter { $0.categoryName == category }
                         NavigationLink {
                             SavedRoutineFolderView(title: category, routines: inCategory, onLoad: onLoad, onSave: saveEdited, onDelete: deleteRoutines)
                         } label: {
                             FolderRow(name: category, subtitle: nil, count: inCategory.count, color: .indigo)
                         }
                     }
-                    let uncategorized = routines.filter { normalizedCategory($0) == nil }
+                    let uncategorized = routines.filter { $0.categoryName == nil }
                     if !uncategorized.isEmpty {
                         NavigationLink {
                             SavedRoutineFolderView(title: "Uncategorized", routines: uncategorized, onLoad: onLoad, onSave: saveEdited, onDelete: deleteRoutines)
@@ -252,7 +280,12 @@ struct RoutineEditorView: View {
     private func save() {
         exercises.normalizeSupersets()
         let trimmedCategory = category.trimmingCharacters(in: .whitespaces)
-        onSave(Routine(id: routine.id, name: name.trimmingCharacters(in: .whitespaces), exercises: exercises, kind: routine.kind, category: trimmedCategory.isEmpty ? nil : trimmedCategory))
+        // Start from the original so the feed id and series survive the edit.
+        var updated = routine
+        updated.name = name.trimmingCharacters(in: .whitespaces)
+        updated.exercises = exercises
+        updated.category = trimmedCategory.isEmpty ? nil : trimmedCategory
+        onSave(updated)
         dismiss()
     }
 
@@ -262,6 +295,10 @@ struct RoutineEditorView: View {
                 Section {
                     TextField("Routine Name", text: $name)
                     TextField("Category (optional)", text: $category)
+                } footer: {
+                    if let series = routine.series {
+                        Text("Leave the category blank to keep this routine in the \(series) section.")
+                    }
                 }
                 ExerciseListEditor(exercises: $exercises, kind: routine.kind)
             }
@@ -507,8 +544,8 @@ private struct BrowseRoutinesRow: View {
 }
 
 /// Lists the routines Casey adds to the website's routine file, grouped by series. Tap one to
-/// see its exercises and load it; tap Add to copy it into My Workouts (or My Timers), filed under
-/// its series, or Add Entire Series to copy every routine in the series at once.
+/// see its exercises and load it; tap Add to copy it into a section named for its series
+/// (My Workouts or My Timers when it has none), or Add Entire Series to copy every routine in the series at once.
 /// Routines already built into the app aren't listed here.
 private struct BrowseRoutinesView: View {
     @Binding var savedRoutines: [Routine]

@@ -43,7 +43,7 @@ struct PlanProgram: Identifiable {
     }
 }
 
-/// The Plan tab: a Fitness+-style four-week program — what's next, why, and how far along you are.
+/// The Plan tab: a Fitness+-style program — what's next, why, and how far along you are.
 struct TrainingPlanView: View {
     let savedRoutines: [Routine]
     let onStart: (RoutineLoadRequest) -> Void
@@ -136,9 +136,9 @@ struct TrainingPlanView: View {
                     Image(systemName: "calendar.badge.plus")
                         .font(.system(size: 40))
                         .foregroundStyle(.green)
-                    Text("Train with a 4-Week Plan")
+                    Text("Train with a Plan")
                         .font(.title2.bold())
-                    Text("Pick your goal, the days you train and the equipment you have. Each week builds on the last, and every session adjusts to the reps and weight you logged.")
+                    Text("Pick your goal, the days you train and the equipment you have. Each week builds on the last, and every session adjusts to the reps and weight you logged. Or work through routines you already have.")
                         .foregroundStyle(.secondary)
                     Button {
                         showCreate = true
@@ -153,7 +153,7 @@ struct TrainingPlanView: View {
                 }
                 .padding(.vertical, 8)
             }
-            Section("How the 4 Weeks Work") {
+            Section("How a 4-Week Plan Works") {
                 ForEach(WeekPhase.allCases, id: \.self) { phase in
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Week \(phase.rawValue) · \(phase.title)").font(.subheadline.bold())
@@ -184,7 +184,7 @@ struct TrainingPlanView: View {
                     .buttonStyle(.plain)
                     .accessibilityHint("Renames the plan")
                     if let next {
-                        Text("Week \(next.week) of \(plan.weeks) · \(plan.usesWeeklyWave ? WeekPhase.forWeek(next.week).title : "Program")")
+                        Text("Week \(next.week) of \(plan.weeks)" + weekSuffix(plan, week: next.week))
                             .foregroundStyle(.secondary)
                     } else {
                         Label("Plan complete!", systemImage: "trophy.fill").foregroundStyle(.yellow)
@@ -221,6 +221,13 @@ struct TrainingPlanView: View {
         }
     }
 
+    /// The week's phase, or "Program" for a published program with its own progression. A plan made
+    /// from routines that don't repeat weekly has neither.
+    private func weekSuffix(_ plan: TrainingPlan, week: Int) -> String {
+        if plan.usesWeeklyWave { return " · \(WeekPhase.forWeek(week).title)" }
+        return plan.source == nil ? "" : " · Program"
+    }
+
     private func beginRename() {
         draftName = plan?.name ?? ""
         showRename = true
@@ -240,8 +247,7 @@ struct TrainingPlanView: View {
         let lookup: (Exercise) -> LastPerformance? = { WorkoutHistoryStore.shared.lastPerformance(of: $0) }
         let exercises = plan.exercises(for: session, lastPerformance: lookup)
         let workoutName = plan.workouts[session.workoutIndex].name
-        let notes = plan.usesWeeklyWave ? plan.note(for: session, lastPerformance: lookup)
-                                        : Array(plan.note(for: session, lastPerformance: lookup).dropFirst())
+        let notes = plan.note(for: session, lastPerformance: lookup)
         return VStack(alignment: .leading, spacing: 12) {
             HStack {
                 VStack(alignment: .leading) {
@@ -367,6 +373,12 @@ struct CreatePlanView: View {
     @State private var options = PlanGenerator.Options()
     @State private var programID = PlanProgram.all.first?.id ?? ""
     @State private var chosenRoutineIDs: [Routine.ID] = []
+    /// Length of a plan whose routines all fit in one week.
+    @State private var weeks = 4
+    /// Length of a plan with more routines than training days; nil until changed, so it keeps
+    /// following the routines and days picked.
+    @State private var timesThrough: Int?
+    @State private var weeklyProgression = true
     /// Optional; left blank, the plan gets its usual generated name.
     @State private var customName = ""
 
@@ -398,7 +410,7 @@ struct CreatePlanView: View {
 #if DEBUG
             .captureID("createPlan.form")
 #endif
-            .navigationTitle("New 4-Week Plan")
+            .navigationTitle("New Plan")
 #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
 #endif
@@ -524,6 +536,34 @@ struct CreatePlanView: View {
         Section("Training Days") {
             WeekdayPicker(selection: $options.weekdays)
         }
+        if !chosenRoutineIDs.isEmpty && !options.weekdays.isEmpty { mineLengthSection }
+    }
+
+    /// Routines that all fit in one week repeat weekly, for a number of weeks. A longer series is
+    /// gone through a number of times, and always ends with its last routine.
+    private var mineLengthSection: some View {
+        let plan = routinesPlan()
+        let times = plan.totalSessions / max(1, plan.workouts.count)
+        return Section {
+            if plan.repeatsEveryWeek {
+                Stepper(value: $weeks, in: 1...12) {
+                    LabeledContent("Length", value: weeks == 1 ? "1 week" : "\(weeks) weeks")
+                }
+                Toggle("Weekly Progression", isOn: $weeklyProgression)
+            } else {
+                Stepper(value: Binding(get: { times }, set: { timesThrough = $0 }), in: 1...12) {
+                    LabeledContent("Times Through", value: "\(times)")
+                }
+            }
+        } header: {
+            Text("Plan Length")
+        } footer: {
+            if plan.repeatsEveryWeek {
+                Text("Weekly Progression runs Base, Build, Overload and Deload weeks, changing sets and reps as you go. Turn it off to do your routines as written.")
+            } else {
+                Text("\(plan.totalSessions) workouts over \(plan.weeks == 1 ? "1 week" : "\(plan.weeks) weeks"), done as written.")
+            }
+        }
     }
 
     private var canCreate: Bool {
@@ -549,9 +589,14 @@ struct CreatePlanView: View {
             let program = PlanProgram.all.first { $0.id == programID } ?? PlanProgram.all[0]
             return program.makePlan(startDate: options.startDate)
         case .mine:
-            let routines = chosenRoutineIDs.compactMap { id in workoutRoutines.first { $0.id == id } }
-            return PlanGenerator.make(from: routines, weekdays: options.weekdays, startDate: options.startDate)
+            return routinesPlan()
         }
+    }
+
+    private func routinesPlan() -> TrainingPlan {
+        let routines = chosenRoutineIDs.compactMap { id in workoutRoutines.first { $0.id == id } }
+        return PlanGenerator.make(from: routines, weekdays: options.weekdays, startDate: options.startDate,
+                                  weeks: weeks, timesThrough: timesThrough, usesWeeklyWave: weeklyProgression)
     }
 }
 

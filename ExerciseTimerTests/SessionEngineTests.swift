@@ -443,6 +443,74 @@ struct TrainingPlanTests {
         #expect(plan.note(for: plan.sessions(calendar: utc)[1], lastPerformance: { _ in hitTop }).count == 2)
     }
 
+    /// `count` routines named "Day 1", "Day 2"…, one bench press each.
+    private func series(_ count: Int) -> [Routine] {
+        var bench = reps("Bench", sets: 1, reps: 8, weight: 100)
+        bench.targetRepsMax = 12
+        return (1...count).map { Routine(name: "Day \($0)", exercises: [bench], kind: .workout) }
+    }
+
+    @Test func seriesPlanEndsAfterItsLastRoutineWithoutTheWave() {
+        let plan = PlanGenerator.make(from: series(12), weekdays: [2, 3, 5, 6], startDate: monday)
+        let sessions = plan.sessions(calendar: utc)
+        #expect(plan.weeks == 3)
+        #expect(sessions.map(\.workoutIndex) == Array(0..<12))
+        #expect(!plan.usesWeeklyWave)
+        for session in sessions {
+            let e = plan.exercises(for: session, lastPerformance: { _ in nil })[0]
+            #expect(e.sets == 1 && e.targetReps == 8 && e.weight == 100)
+            #expect(plan.note(for: session, lastPerformance: { _ in nil }).isEmpty)
+        }
+    }
+
+    @Test func seriesPlanCanStopMidWeekOrRepeat() {
+        // Five days a week: 5 + 5 + 2.
+        let once = PlanGenerator.make(from: series(12), weekdays: [2, 3, 4, 5, 6], startDate: monday)
+        #expect(once.weeks == 3 && once.totalSessions == 12)
+        #expect(once.sessions(calendar: utc).filter { $0.week == 3 }.count == 2)
+        let twice = PlanGenerator.make(from: series(12), weekdays: [2, 3, 5, 6], startDate: monday, timesThrough: 2)
+        #expect(twice.weeks == 6 && twice.totalSessions == 24)
+        // One day a week for over a year still gets every session.
+        let slow = PlanGenerator.make(from: series(70), weekdays: [1], startDate: monday)
+        #expect(slow.sessions(calendar: utc).count == 70)
+    }
+
+    @Test func routinesThatRepeatWeeklyKeepFourWeeksAndTheWave() {
+        let plan = PlanGenerator.make(from: series(2), weekdays: [2, 4, 6], startDate: monday)
+        #expect(plan.weeks == 4 && plan.totalSessions == 12 && plan.usesWeeklyWave)
+        let plain = PlanGenerator.make(from: series(2), weekdays: [2, 4, 6], startDate: monday, weeks: 6, usesWeeklyWave: false)
+        #expect(plain.totalSessions == 18)
+        #expect(plain.note(for: plain.sessions(calendar: utc)[3], lastPerformance: { _ in nil }).isEmpty)
+    }
+
+    @Test func seriesPlanAlreadyInProgressIsFittedWhenLoaded() throws {
+        // As saved by earlier versions: four weeks with the wave, whatever the routine count.
+        let old = TrainingPlan(name: "Video", startDate: monday, weekdays: [2, 3, 5, 6],
+                               workouts: series(12).map { PlanWorkout(name: $0.name, exercises: $0.exercises) })
+        #expect(old.totalSessions == 16)
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        TrainingPlanStore(directory: dir).save(old)
+        let loaded = try #require(TrainingPlanStore(directory: dir).plan)
+        #expect(loaded.id == old.id)
+        #expect(loaded.weeks == 3 && loaded.totalSessions == 12 && !loaded.usesWeeklyWave)
+        #expect(loaded.sessions(calendar: utc) == Array(old.sessions(calendar: utc).prefix(12)))
+        #expect(loaded.fittedToRoutines() == loaded)
+
+        let history = [0, 1, 2, 3, 4, 13].map { index in
+            CompletedWorkout(date: monday, kind: .workout, routineName: nil, duration: 1, completedNaturally: true,
+                             records: [], planSession: PlanSessionRef(planID: old.id, index: index))
+        }
+        #expect(loaded.completedIndices(in: history) == [0, 1, 2, 3, 4])
+        #expect(loaded.nextSession(history: history, calendar: utc)?.index == 5)
+    }
+
+    @Test func otherSavedPlansAreLeftAlone() {
+        let built = PlanGenerator.make(.init(weekdays: [2, 4, 6], startDate: monday))
+        #expect(built.fittedToRoutines() == built)
+        let weekly = PlanGenerator.make(from: series(3), weekdays: [2, 4, 6], startDate: monday)
+        #expect(weekly.fittedToRoutines() == weekly)
+    }
+
     @Test func completionTracksTaggedWorkouts() {
         let plan = PlanGenerator.make(.init(weekdays: [2, 4, 6], startDate: monday))
         var history: [CompletedWorkout] = []

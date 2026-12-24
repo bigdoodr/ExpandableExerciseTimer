@@ -4,9 +4,9 @@ import Observation
 
 // MARK: - Plan-day reminders
 //
-// An optional local notification on each day the active 4-week plan has a workout, at a time the
-// person picks in Settings. Everything is scheduled on-device with one-shot calendar triggers (a
-// plan has at most 28 sessions, well under the 64 pending-notification limit), and rescheduled
+// An optional local notification on each day the active plan has a workout, at a time the
+// person picks in Settings. Everything is scheduled on-device with one-shot calendar triggers (at
+// most the next `maximumPending`, as iOS keeps only 64 pending notifications), and rescheduled
 // whenever something that changes the answer happens: the setting, a new or ended plan, a logged
 // workout, a sync from another device, or the app coming to the foreground.
 //
@@ -20,6 +20,7 @@ enum PlanReminders {
     /// Minutes after midnight, local time.
     static let timeKey = "planReminderMinutes"
     static let defaultMinutes = 8 * 60
+    static let maximumPending = 60
     nonisolated static let identifierPrefix = "planReminder."
 
     struct Reminder: Equatable {
@@ -47,7 +48,7 @@ enum PlanReminders {
             return (session, fire)
         }
 
-        return days.enumerated().map { k, day in
+        return days.prefix(maximumPending).enumerated().map { k, day in
             // The k-th plan day still ahead gets the k-th session not done yet.
             let session = notDone[min(k, notDone.count - 1)]
             let workoutName = plan.workouts.indices.contains(session.workoutIndex)
