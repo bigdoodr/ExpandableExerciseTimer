@@ -114,7 +114,8 @@ enum PlanReminders {
 // MARK: - Opening a reminder
 
 /// The app's notification delegate. Tapping a Plan-day reminder asks the root view to show the
-/// Plan tab, and reminders that arrive while the app is open still show as a banner.
+/// Plan tab, and reminders that arrive while the app is open still show as a banner. Rest and set
+/// alerts from a running session don't, since the session itself is on screen.
 @Observable
 final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
     static let shared = NotificationRouter()
@@ -128,15 +129,30 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
         UNUserNotificationCenter.current().delegate = self
     }
 
+    // These use the completion-handler forms on purpose. With the `async` forms, Swift calls UIKit's
+    // completion handler from a background thread, and UIKit crashes the app when a notification is
+    // tapped ("Call must be made on main thread").
+
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
-                                            didReceive response: UNNotificationResponse) async {
-        let identifier = response.notification.request.identifier
-        guard identifier.hasPrefix(PlanReminders.identifierPrefix) else { return }
-        await MainActor.run { self.requestedTab = .plan }
+                                            didReceive response: UNNotificationResponse,
+                                            withCompletionHandler completionHandler: @escaping () -> Void) {
+        let opensPlan = response.notification.request.identifier.hasPrefix(PlanReminders.identifierPrefix)
+        DispatchQueue.main.async {
+            if opensPlan { self.requestedTab = .plan }
+            completionHandler()
+        }
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
-                                            willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        [.banner, .list, .sound]
+                                            willPresent notification: UNNotification,
+                                            withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler(Self.presentationOptions(forIdentifier: notification.request.identifier))
+    }
+
+    /// How a notification that arrives while the app is open is shown. The running session already
+    /// shows and sounds each phase change, so its rest and set alerts are only for when the app is
+    /// in the background.
+    nonisolated static func presentationOptions(forIdentifier identifier: String) -> UNNotificationPresentationOptions {
+        identifier.hasPrefix(SessionController.notificationPrefix) ? [] : [.banner, .list, .sound]
     }
 }
