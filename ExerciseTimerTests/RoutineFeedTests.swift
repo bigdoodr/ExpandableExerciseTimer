@@ -60,6 +60,32 @@ struct RoutineFeedTests {
         #expect(loose.category == "Legs")
     }
 
+    @Test func addedProgramsAreOneRowPerSeries() throws {
+        let feed = RoutineFeed.shared
+        let program = try #require(feed.programs.first { $0.series != nil && $0.routines.count > 2 })
+        var saved = try program.routines.prefix(3).map { try #require(Routine(feed: $0)) }
+        saved[1].name = "My version"
+        saved[2].category = "Favorites"
+        saved.append(Routine(name: "Mine", exercises: [Exercise()]))
+        saved.append(Routine(name: "Old", exercises: [Exercise()], feedID: "gone", series: "Retired Plan"))
+
+        let added = feed.addedPrograms(in: saved)
+        #expect(added.map(\.series) == [program.series, "Retired Plan"])
+        #expect(added[0].title == program.title)
+        #expect(added[0].routines.map(\.id) == [saved[0].id, saved[1].id])
+        #expect(added[0].displayNames[saved[0].id] == program.shortNames[program.routines[0].id])
+        #expect(added[0].displayNames[saved[1].id] == "My version")
+        #expect(added[1].title == "Retired Plan")
+        #expect(added[1].displayNames.values.sorted() == ["Old"])
+    }
+
+    @Test func everyProgramHasAFilter() {
+        let feed = RoutineFeed.shared
+        let groups = feed.groups(of: feed.programs)
+        #expect(groups == feed.file?.groups)
+        #expect(feed.programs.allSatisfy { program in program.group.map(groups.contains) ?? false })
+    }
+
     @Test func aCategoryMovesASeriesRoutineOutOfItsSection() {
         var routine = Routine(name: "A", exercises: [Exercise()], series: "Plan")
         routine.category = "Favorites"
