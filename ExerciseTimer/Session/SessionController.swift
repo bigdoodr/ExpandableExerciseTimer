@@ -322,7 +322,7 @@ final class SessionController: ObservableObject {
     // rep-based set), so a locked phone still chimes for each rest and timed set — the old code
     // only ever scheduled the one in progress.
 
-    private static let notificationPrefix = "exercisePhaseEnd"
+    nonisolated static let notificationPrefix = "exercisePhaseEnd"
 
     private func scheduleNotifications() {
         #if canImport(UserNotifications)

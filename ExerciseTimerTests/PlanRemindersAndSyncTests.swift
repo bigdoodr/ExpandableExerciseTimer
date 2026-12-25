@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import UserNotifications
 @testable import ExerciseTimer
 
 // Plan-day reminder scheduling and the history merge that iCloud sync relies on.
@@ -145,5 +146,16 @@ struct PlanNameTests {
         #expect(PlanGenerator.defaultName(for: ["Push"]) == "Push")
         #expect(PlanGenerator.defaultName(for: ["Upper", "Lower"]) == "Upper / Lower")
         #expect(PlanGenerator.defaultName(for: ["Day 1: Push", "Day 2: Pull", "Day 3: Legs"]) == "Day 1: Push + 2 more")
+    }
+}
+
+struct NotificationPresentationTests {
+    @Test func sessionAlertsStayQuietWhileTheAppIsOpen() {
+        #expect(NotificationRouter.presentationOptions(forIdentifier: "\(SessionController.notificationPrefix)-0") == [])
+    }
+
+    @Test func planRemindersStillShowWhileTheAppIsOpen() {
+        let options = NotificationRouter.presentationOptions(forIdentifier: "\(PlanReminders.identifierPrefix)abc.0")
+        #expect(options == [.banner, .list, .sound])
     }
 }
