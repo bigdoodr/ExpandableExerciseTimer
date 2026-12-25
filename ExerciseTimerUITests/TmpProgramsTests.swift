@@ -34,7 +34,7 @@ final class TmpProgramsTests: XCTestCase {
         row("Dorian Yates Programs").press(forDuration: 1.2)
         tap(app.buttons["Remove Program"], "remove")
         snap("7-confirm")
-        tap(row("Remove \\"Dorian"), "confirm")
+        tap(row("and 10 Routines"), "confirm")
         snap("8-removed")
     }
 }
