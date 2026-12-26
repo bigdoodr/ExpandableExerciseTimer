@@ -302,14 +302,17 @@ struct SessionView: View {
                         .font(.caption.bold())
                         .foregroundStyle(.purple)
                 }
-                Text(engine.displayName(ofExercise: index, kind: kind))
+                HStack(spacing: 4) {
+                    Text(engine.displayName(ofExercise: index, kind: kind))
 #if DEBUG
-                    .captureID("session.exerciseName")
+                        .captureID("session.exerciseName")
 #endif
-                    .font(.largeTitle.bold())
-                    .multilineTextAlignment(.center)
-                    .minimumScaleFactor(0.6)
-                    .lineLimit(2)
+                        .font(.largeTitle.bold())
+                        .multilineTextAlignment(.center)
+                        .minimumScaleFactor(0.6)
+                        .lineLimit(2)
+                    favoriteButton(for: exercise)
+                }
                 Text(engine.progressLabel(kind: kind))
                     .font(.title3)
                     .foregroundStyle(.secondary)
@@ -350,6 +353,25 @@ struct SessionView: View {
                 }
             }
             .frame(maxWidth: .infinity)
+        }
+    }
+
+    /// The star beside the exercise's name. Timers and unnamed exercises have none.
+    @ViewBuilder
+    private func favoriteButton(for exercise: Exercise) -> some View {
+        if kind == .workout, !exercise.name.trimmingCharacters(in: .whitespaces).isEmpty {
+            let favorites = FavoriteExercises.shared
+            let starred = favorites.isFavorite(exercise)
+            Button { favorites.toggle(exercise) } label: {
+                Image(systemName: starred ? "star.fill" : "star")
+                    .font(.title2)
+                    .foregroundStyle(starred ? Color.yellow : Color.secondary)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(starred ? "Remove \(exercise.name) from Favorites" : "Add \(exercise.name) to Favorites")
+            .help(starred ? "Remove from Favorites" : "Add to Favorites")
         }
     }
 
