@@ -1,6 +1,5 @@
 #if DEBUG
 import SwiftUI
-import FitnessData
 import Foundation
 #if canImport(UIKit)
 import UIKit
@@ -123,10 +122,7 @@ enum ScreenshotMode {
             Routine(name: "Friday MetCon", exercises: metCon, kind: .workout),
             Routine(name: "Tabata", exercises: tabata, kind: .timer),
         ]
-        let programs = ["12-Week Muscle Gain", "Push Pull Legs", "Fat Burning Home Workout"]
-        let seeded = ProcessInfo.processInfo.arguments.contains("-seedPrograms")
-            ? RoutineFeed.shared.programs.filter { programs.contains($0.title) }.flatMap(\.routines).compactMap { Routine(feed: $0) } : []
-        if let data = try? JSONEncoder().encode(routines + seeded) { defaults.set(data, forKey: "savedRoutines") }
+        if let data = try? JSONEncoder().encode(routines) { defaults.set(data, forKey: "savedRoutines") }
         // The builder tabs open on something real rather than an empty row.
         if let data = try? JSONEncoder().encode(upperPush) { defaults.set(data, forKey: "savedExercises") }
         if let data = try? JSONEncoder().encode(tabata) { defaults.set(data, forKey: "savedTimers") }
