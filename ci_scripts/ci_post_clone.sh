@@ -14,6 +14,15 @@ set -u
 
 REPO_ROOT="${CI_PRIMARY_REPOSITORY_PATH:-$(cd "$(dirname "$0")/.." && pwd)}"
 
+# The site takes several minutes to publish a merge, so a build started right after one can be
+# served the previous file: never replace the repo's copy with an older revision.
+is_older() {
+    local new old
+    new="$(plutil -extract revision raw -o - -- "$1" 2>/dev/null)" || return 1
+    old="$(plutil -extract revision raw -o - -- "$2" 2>/dev/null)" || return 1
+    [[ "$new" != "$old" && "$(printf '%s\n' "$new" "$old" | sort -V | head -n 1)" == "$new" ]]
+}
+
 refresh_fitness_file() {
     local name="$1" list="$2"
     local url="https://bigdoodr.github.io/fitness/v1/$name"
@@ -29,6 +38,8 @@ refresh_fitness_file() {
     elif ! plutil -extract format json -o /dev/null -- "$download" 2>/dev/null \
         || ! plutil -extract "$list" json -o /dev/null -- "$download" 2>/dev/null; then
         echo "warning: fitness-$name not refreshed: the download has no \"format\" or \"$list\". Keeping the copy in the repo."
+    elif is_older "$download" "$bundled"; then
+        echo "warning: fitness-$name not refreshed: the site still serves an older revision than the repo has. Keeping the copy in the repo."
     elif cmp -s "$download" "$bundled"; then
         echo "fitness-$name: the repo copy already matches $url."
     else
