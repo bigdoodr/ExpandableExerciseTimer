@@ -216,32 +216,16 @@ struct LibraryView: View {
 
     /// A row of category buttons above the list.
     private var categoryPicker: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(LibraryCategory.allCases) { option in
-                    let selected = option == category
-                    Button {
-                        category = option
-                    } label: {
-                        Label {
-                            Text(option.title)
-                        } icon: {
-                            if option == .favorites { Image(systemName: selected ? "star.fill" : "star") }
-                        }
-                        .labelStyle(CategoryChipLabelStyle())
-                        .font(.subheadline.weight(selected ? .semibold : .regular))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(Capsule().fill(selected ? Color.accentColor : Color.gray.opacity(0.15)))
-                        .foregroundStyle(selected ? Color.white : Color.primary)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(selected ? .isSelected : [])
+        FilterChipRow {
+            ForEach(LibraryCategory.allCases) { option in
+                let selected = option == category
+                FilterChip(title: option.title,
+                           systemImage: option == .favorites ? (selected ? "star.fill" : "star") : nil,
+                           isSelected: selected) {
+                    category = option
                 }
             }
-            .padding(.vertical, 2)
         }
-        .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
     }
 
     private var filterMenu: some View {
@@ -304,16 +288,6 @@ struct LibraryView: View {
         guard let library = database.library, !entry.equipment.isEmpty else { return "No equipment" }
         return entry.equipment.map { id in library.file.equipment.first { $0.id == id }?.name ?? id }
             .joined(separator: ", ")
-    }
-}
-
-/// A category chip's title, with its icon (if any) before it.
-private struct CategoryChipLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 4) {
-            configuration.icon
-            configuration.title
-        }
     }
 }
 

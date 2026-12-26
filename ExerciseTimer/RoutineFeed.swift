@@ -59,6 +59,31 @@ final class RoutineFeed {
         routines.filter { $0.builtInID(for: .exerciseTimer) == nil && Routine(feed: $0) != nil }
     }
 
+    /// The Browse screen's rows: a series, or a routine in none.
+    var programs: [RoutineProgram] { RoutineProgram.programs(in: browsable) }
+
+    /// The filters that have programs, in the file's order, then any the file doesn't list.
+    func groups(of programs: [RoutineProgram]) -> [String] {
+        let used = programs.compactMap(\.group)
+        let listed = (file?.groups ?? []).filter(used.contains)
+        var out = listed
+        for name in used where !out.contains(name) { out.append(name) }
+        return out
+    }
+
+    /// Programs added from Browse, in the order first added: one row each under My Programs.
+    func addedPrograms(in saved: [Routine]) -> [AddedProgram] {
+        var order: [String] = []
+        var buckets: [String: [Routine]] = [:]
+        for routine in saved {
+            guard let series = routine.seriesSection else { continue }
+            if buckets[series] == nil { order.append(series) }
+            buckets[series, default: []].append(routine)
+        }
+        let known = Dictionary(programs.compactMap { p in p.series.map { ($0, p) } }, uniquingKeysWith: { first, _ in first })
+        return order.map { AddedProgram(series: $0, routines: buckets[$0] ?? [], program: known[$0]) }
+    }
+
     /// How many of those aren't in `saved` yet.
     func notYetAddedCount(in saved: [Routine]) -> Int {
         let added = Set(saved.compactMap(\.feedID))
@@ -89,7 +114,7 @@ final class RoutineFeed {
     }
 
     /// Moves routines that earlier versions filed in a folder named for their series into the
-    /// series' own section. Ones the person filed somewhere else stay where they are.
+    /// series' program. Ones the person filed somewhere else stay where they are.
     static func movingSeriesFolders(in saved: [Routine], feed: [FeedRoutine]) -> [Routine] {
         let entries = feed.filter { $0.series != nil && $0.builtInID(for: .exerciseTimer) == nil }
         return saved.map { routine in
@@ -110,6 +135,30 @@ final class RoutineFeed {
     }
 }
 
+/// A program in the Routines tab: the saved routines from one series.
+struct AddedProgram: Identifiable {
+    let series: String
+    let routines: [Routine]
+    /// The program on the website, or nil when the file no longer has it.
+    let program: RoutineProgram?
+
+    var id: String { series }
+    var title: String { program?.title ?? series }
+
+    /// Each routine's name without the part its program's names share. One the person renamed
+    /// keeps the name they gave it.
+    var displayNames: [UUID: String] {
+        let short = program?.shortNames ?? [:]
+        let original = Dictionary((program?.routines ?? []).map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+        return Dictionary(routines.map { routine -> (UUID, String) in
+            guard let feedID = routine.feedID, original[feedID] == routine.name, let name = short[feedID] else {
+                return (routine.id, routine.name)
+            }
+            return (routine.id, name)
+        }, uniquingKeysWith: { first, _ in first })
+    }
+}
+
 extension Routine {
     /// The category, trimmed; nil when it's blank.
     var categoryName: String? {
@@ -117,7 +166,7 @@ extension Routine {
         return name
     }
 
-    /// The series section this routine is listed in, or nil when it belongs in My Workouts or
+    /// The program under My Programs this routine is listed in, or nil when it belongs in My Workouts or
     /// My Timers. Giving a series routine a category files it there instead.
     var seriesSection: String? {
         guard let series, !series.isEmpty, categoryName == nil || categoryName == series else { return nil }
@@ -125,7 +174,7 @@ extension Routine {
     }
 
     /// A saved routine made from a feed routine, or nil if the app can't play it.
-    /// Routines in a series get the series' own section in the Routines tab.
+    /// Routines in a series are listed together under My Programs in the Routines tab.
     init?(feed: FeedRoutine) {
         guard feed.isPlayable(in: .exerciseTimer) else { return nil }
         let exercises = feed.steps.map { Exercise(feed: $0, style: feed.style) }

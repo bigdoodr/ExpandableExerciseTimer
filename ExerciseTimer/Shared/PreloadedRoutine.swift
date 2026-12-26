@@ -16,8 +16,10 @@ struct PreloadedRoutine: Identifiable, Equatable {
     var accentColorName: String
     var systemImage: String
 
-    var accentColor: Color {
-        switch accentColorName {
+    var accentColor: Color { Self.color(named: accentColorName) }
+
+    static func color(named name: String) -> Color {
+        switch name {
         case "indigo": return .indigo
         case "purple": return .purple
         case "red": return .red
@@ -25,6 +27,7 @@ struct PreloadedRoutine: Identifiable, Equatable {
         case "green": return .green
         case "teal": return .teal
         case "yellow": return .yellow
+        case "pink": return .pink
         default: return .blue
         }
     }
