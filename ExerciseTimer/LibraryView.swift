@@ -198,9 +198,9 @@ struct LibraryView: View {
     }
 
 #if os(macOS)
-    private static let noFavoritesHint = "Right-click an exercise and choose Add to Favorites, or click the star on its page. Your own exercises can be starred too."
+    private static let noFavoritesHint = "Right-click an exercise and choose Add to Favorites, or click the star on its page or beside its name during a workout. Your own exercises can be starred too."
 #else
-    private static let noFavoritesHint = "Swipe an exercise to the right, or tap the star on its page. Your own exercises can be starred too."
+    private static let noFavoritesHint = "Swipe an exercise to the right, or tap the star on its page or beside its name during a workout. Your own exercises can be starred too."
 #endif
 
     /// Stars or unstars a row; used for its swipe action and its context menu.

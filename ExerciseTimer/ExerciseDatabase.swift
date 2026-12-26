@@ -182,8 +182,8 @@ final class CustomExercises {
     }
 }
 
-/// Exercises the person starred, from the Library or Settings > My Exercises: database exercises
-/// by id, their own exercises by name. Kept on this device only, like My Exercises.
+/// Exercises the person starred, from the Library, Settings > My Exercises or the workout screen:
+/// database exercises by id, their own exercises by name. Kept on this device only, like My Exercises.
 @MainActor
 @Observable
 final class FavoriteExercises {
@@ -209,6 +209,23 @@ final class FavoriteExercises {
 
     func toggle(_ entry: ExerciseEntry) { toggle(Self.key(for: entry)) }
     func toggle(custom name: String) { toggle(Self.key(custom: name)) }
+
+    /// A routine's exercise counts as the Library exercise it stands for, or as one of the
+    /// person's own when the database doesn't have it.
+    func isFavorite(_ exercise: Exercise) -> Bool {
+        if let entry = ExerciseDatabase.shared.entry(for: exercise) { return isFavorite(entry) }
+        return isFavorite(custom: exercise.name)
+    }
+
+    func toggle(_ exercise: Exercise) {
+        if let entry = ExerciseDatabase.shared.entry(for: exercise) {
+            toggle(entry)
+        } else {
+            // The Library lists only the names in My Exercises, so a starred one has to be there.
+            CustomExercises.shared.add(exercise.name)
+            toggle(custom: exercise.name)
+        }
+    }
 
     /// Drops a removed My Exercises name, so a later exercise of the same name starts unstarred.
     func forget(custom name: String) {
