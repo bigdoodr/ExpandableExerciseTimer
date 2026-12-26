@@ -1,7 +1,7 @@
 // ExerciseDatabase.swift
 // The shared exercise file on the site (fitness/v1/exercises.json), read through the FitnessData
 // package the same way RoutineFeed reads routines.json: the copy bundled in the app, the last
-// download, and a fresh check at most once a day.
+// download, and a fresh check at launch, at most once an hour.
 //
 // It powers the Exercise Name suggestions, and tells the rest of the app which database
 // exercise an `Exercise` is (for videos and the Library), whether it was picked from the
@@ -33,7 +33,9 @@ final class ExerciseDatabase {
 
     private static let databaseFile = RemoteFile<ExerciseFile>(
         fileName: "exercises.json",
-        bundledData: { Bundle.main.url(forResource: "fitness-exercises", withExtension: "json").flatMap { try? Data(contentsOf: $0) } }
+        bundledData: { Bundle.main.url(forResource: "fitness-exercises", withExtension: "json").flatMap { try? Data(contentsOf: $0) } },
+        // An unchanged file costs one small request, so new exercises can show up the same day.
+        minimumInterval: 60 * 60
     )
 
     private init() {
