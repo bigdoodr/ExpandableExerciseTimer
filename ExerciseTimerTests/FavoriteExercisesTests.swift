@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import FitnessData
 @testable import ExerciseTimer
 
 /// Starring an exercise from the workout screen has to land on the same favorite the Library shows.
