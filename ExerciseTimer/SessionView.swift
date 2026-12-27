@@ -179,6 +179,7 @@ struct SessionView: View {
                 BlockProgressStrip(engine: engine)
                 videoCard
                 exerciseCard
+                howToSection
                 phaseCard()
                 setTrackerSection
                 lastSetLogSection
@@ -224,6 +225,7 @@ struct SessionView: View {
                             if hasVideo || isTimed { exerciseCard }
                             if hasVideo || !isTimed { phaseCard() }
                         }
+                        howToSection
                         setTrackerSection
                         lastSetLogSection
                         upNextSection
@@ -268,6 +270,7 @@ struct SessionView: View {
                 VStack(spacing: 12) {
                     ScrollView {
                         VStack(spacing: 20) {
+                            howToSection
                             setTrackerSection
                             lastSetLogSection
                             upNextSection
@@ -286,6 +289,14 @@ struct SessionView: View {
         .padding(.horizontal, padding)
         .padding(.top, 8)
         .padding(.bottom, 8)
+    }
+
+    /// Form cues for the exercise on screen (during rest, the one coming up).
+    @ViewBuilder
+    private var howToSection: some View {
+        if kind == .workout, let index = engine.headlineExerciseIndex() {
+            HowToCard(exercise: engine.exercises[index])
+        }
     }
 
     @ViewBuilder
