@@ -19,29 +19,23 @@ final class TmpFoldTests: XCTestCase {
         print("SHOT \(name) window \(app.windows.firstMatch.frame) image \(big.image.size)")
     }
     @MainActor private func turn(tall: Bool, _ app: XCUIApplication) {
-        for orientation in ["landscapeLeft", "portrait"] {
+        for orientation in ["landscapeLeft", "portrait", "landscapeLeft", "portrait", "landscapeLeft", "portrait"] {
             let frame = app.windows.firstMatch.frame
             if (frame.height > frame.width) == tall { return }
             host("rotate?to=\(orientation)")
+            Thread.sleep(forTimeInterval: 3)
         }
     }
     @MainActor func testFold() throws {
         continueAfterFailure = true
-        fold("flat")
+        fold("half")
         let app = XCUIApplication()
-        for scene in ["videoSet", "manualSet", "timer", "restLog"] {
+        for scene in ["manualSet", "restLog", "timer", "superset"] {
             app.launchArguments = ["-screenshotMode", "-screenshotScene", scene]
             app.launch()
-            Thread.sleep(forTimeInterval: 14)
+            Thread.sleep(forTimeInterval: 8)
             turn(tall: true, app)
-            snap(app, "\(scene)-1flat")
-            fold("half")
             snap(app, "\(scene)-2laptop")
-            turn(tall: false, app)
-            snap(app, "\(scene)-3book")
-            turn(tall: true, app)
-            fold("flat")
-            snap(app, "\(scene)-4flatagain")
         }
     }
 }
