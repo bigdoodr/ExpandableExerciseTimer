@@ -20,6 +20,8 @@ struct SessionView: View {
     @Binding var enableBackgroundAudio: Bool
 #endif
     @StateObject private var controller: SessionController
+    /// Kept here, not in the video view, so the clip plays on when folding the phone changes the layout.
+    @StateObject private var videoPlayer = LoopingPlayer()
     @Environment(\.scenePhase) private var scenePhase
 #if canImport(WatchConnectivity)
     @StateObject private var connectivity = WatchConnectivityManager.shared
@@ -156,8 +158,11 @@ struct SessionView: View {
 
     private var sessionContent: some View {
         GeometryReader { geo in
-            if geo.size.width >= Self.wideLayoutMinWidth {
-                wideSessionContent(in: geo.size)
+            let fold = geo.displayFold
+            if let fold, fold.runsAcross {
+                foldedSessionContent(in: geo.size, fold: fold.frame)
+            } else if geo.size.width >= Self.wideLayoutMinWidth {
+                wideSessionContent(in: geo.size, fold: fold?.frame)
             } else {
                 narrowSessionContent
             }
@@ -170,7 +175,7 @@ struct SessionView: View {
     private var narrowSessionContent: some View {
         ScrollView {
             VStack(spacing: 20) {
-                topBar
+                topBar()
                 BlockProgressStrip(engine: engine)
                 videoCard
                 exerciseCard
@@ -179,7 +184,7 @@ struct SessionView: View {
                 lastSetLogSection
                 upNextSection
                 healthSection
-                controls
+                controls()
             }
             .padding()
         }
@@ -188,20 +193,67 @@ struct SessionView: View {
         .ignoresSafeArea(.container, edges: .bottom)
     }
 
+    /// For an iPhone Duo folded like a laptop: what you watch (the video, or without one the
+    /// countdown or the exercise) fills the half above the fold, and everything you tap is below it.
+    private func foldedSessionContent(in size: CGSize, fold: CGRect) -> some View {
+        let hasVideo = videoURL != nil
+        let isTimed = engine.phaseStyle() != .manualWork
+        return VStack(spacing: 0) {
+            Group {
+                if hasVideo {
+                    videoCard
+                } else if isTimed {
+                    phaseCard(ringDiameter: min(300, max(160, fold.minY - 140)))
+                } else {
+                    exerciseCard
+                }
+            }
+            .padding(.horizontal)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity)
+            .frame(height: fold.minY)
+
+            Color.clear.frame(height: fold.height)
+
+            VStack(spacing: 12) {
+                topBar()
+                BlockProgressStrip(engine: engine)
+                ScrollView {
+                    VStack(spacing: 16) {
+                        HStack(alignment: .top, spacing: 16) {
+                            if hasVideo || isTimed { exerciseCard }
+                            if hasVideo || !isTimed { phaseCard() }
+                        }
+                        // First while resting: it's the one thing to tap, and there's little height.
+                        lastSetLogSection
+                        setTrackerSection
+                        upNextSection
+                        healthSection
+                    }
+                }
+                controls(inOneRow: true)
+            }
+            .padding(.horizontal)
+            .padding(.bottom, 8)
+            .frame(height: size.height - fold.maxY)
+        }
+    }
+
     /// Two columns for wide windows (iPad, iPhone landscape, the Duo's inner display): the top bar
     /// and progress strip across the top, the exercise and phase cards on the left (about 55%), and
     /// the set log, Up Next and Health on the right with the controls pinned underneath. Each
-    /// column scrolls on its own if it is taller than the screen.
-    private func wideSessionContent(in size: CGSize) -> some View {
+    /// column scrolls on its own if it is taller than the screen. With an iPhone Duo folded like a
+    /// book, the gap between the columns sits on the fold.
+    private func wideSessionContent(in size: CGSize, fold: CGRect?) -> some View {
         let padding: CGFloat = 16
-        let gap: CGFloat = 20
-        let leftWidth = (size.width - padding * 2 - gap) * 0.55
+        let gap: CGFloat = fold?.width ?? 20
+        let leftWidth = fold.map { $0.minX - padding } ?? (size.width - padding * 2 - gap) * 0.55
         // Grow the ring to fill the left column, within what the height leaves after the exercise card.
         let ringDiameter = min(300, max(160, min(leftWidth - 96, size.height - 400)))
         let isShort = size.height < 520
         return VStack(spacing: 12) {
             VStack(spacing: 12) {
-                topBar
+                topBar(keepsCenterClear: fold != nil)
                 BlockProgressStrip(engine: engine)
             }
             HStack(alignment: .top, spacing: gap) {
@@ -223,10 +275,10 @@ struct SessionView: View {
                             healthSection
                             // On a short window (iPhone in landscape) pinned controls would leave
                             // the column almost no room, so they scroll with the rest.
-                            if isShort { controls }
+                            if isShort { controls() }
                         }
                     }
-                    if !isShort { controls }
+                    if !isShort { controls() }
                 }
                 .frame(maxWidth: .infinity)
             }
@@ -275,11 +327,12 @@ struct SessionView: View {
 #endif
     }
 
-    private var topBar: some View {
+    /// `keepsCenterClear` moves "Paused" beside the clock, off a fold down the middle.
+    private func topBar(keepsCenterClear: Bool = false) -> some View {
         HStack {
             Label(SessionFormat.time(controller.now.timeIntervalSince(engine.state.startedAt)), systemImage: "clock")
                 .monospacedDigit()
-            Spacer()
+            if !keepsCenterClear { Spacer() }
             if engine.state.isPaused {
                 Label("Paused", systemImage: "pause.circle.fill").foregroundStyle(.orange)
             }
@@ -469,7 +522,7 @@ struct SessionView: View {
     @ViewBuilder
     private var videoCard: some View {
         if let url = videoURL {
-            LoopingVideoView(url: url)
+            LoopingVideoView(url: url, player: videoPlayer)
                 .aspectRatio(16 / 9, contentMode: .fit)
                 .frame(maxWidth: .infinity)
                 .background(Color.black)
@@ -555,7 +608,8 @@ struct SessionView: View {
         return max(1, end.timeIntervalSince(engine.state.phaseStart) - engine.state.phasePausedTotal)
     }
 
-    private var controls: some View {
+    /// `inOneRow` puts End beside the other buttons, for the short half below an iPhone Duo's fold.
+    private func controls(inOneRow: Bool = false) -> some View {
         VStack(spacing: 12) {
             HStack(spacing: 8) {
                 GlassActionButton(tint: .orange, action: controller.togglePause) {
@@ -568,10 +622,16 @@ struct SessionView: View {
                         .font(.headline).lineLimit(1).minimumScaleFactor(0.7)
                 }
                 moreMenu
+                if inOneRow { endButton }
             }
-            GlassActionButton(tint: .red, action: { showEndConfirmation = true }) {
-                Label(kind.endButtonLabel, systemImage: "xmark.circle.fill").font(.headline)
-            }
+            if !inOneRow { endButton }
+        }
+    }
+
+    private var endButton: some View {
+        GlassActionButton(tint: .red, action: { showEndConfirmation = true }) {
+            Label(kind.endButtonLabel, systemImage: "xmark.circle.fill")
+                .font(.headline).lineLimit(1).minimumScaleFactor(0.7)
         }
     }
 
