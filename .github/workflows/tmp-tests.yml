@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        device: [iPhone 1.*Pro, iPhone Duo]
+        device: [iPhone Duo]
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
@@ -36,7 +36,7 @@ jobs:
           set -o pipefail
           xcodebuild test-without-building -project "ExerciseTimer.xcodeproj" -scheme "ExerciseTimer" -destination "id=$ID" -derivedDataPath dd -parallel-testing-enabled NO -only-testing:ExerciseTimerUITests/TmpHowToTests 2>&1 | tee ui.txt | grep --line-buffered -E "error:|TEST |HITTABLE|SHOT|crash"
       - name: Unit tests
-        if: (success() || failure()) && matrix.device != 'iPhone Duo'
+        if: (success() || failure())
         timeout-minutes: 15
         run: |
           set -o pipefail
