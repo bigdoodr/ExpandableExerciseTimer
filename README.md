@@ -14,6 +14,7 @@ A flexible workout timer for iPhone, iPad, Mac and Apple Watch. Build routines w
 - Swap / Skip / Add Mid-Workout - Change plans on the fly when equipment is taken
 - Exercise Library - Hundreds of exercises by movement, with demo videos, the muscles worked, the equipment needed and how to do each one; filter by category, equipment or "With Video Only", and add any of them to a workout
 - Exercise Videos - Demo videos play on the workout screen behind the countdown; stream them, download them all for offline use, or turn them off in Settings > Videos
+- How to Do It - One tap on the workout screen opens the current exercise's instructions under its video, without leaving the countdown
 - Name Suggestions - Matching exercises appear as you type; your own exercises are remembered in Settings > My Exercises
 - Favorites & My Exercises - Star any exercise in the Library, or one of your own, and pick Favorites to see only those; your own exercises are listed at the top of the Library, ready to add to a workout
 - Built-In & Browse Routines - Ready-made routines and series (full-body, push/pull/legs, 5×5, home workouts and more), plus Browse Routines for new ones from the website; Add Entire Series copies a whole set at once

@@ -179,6 +179,7 @@ struct SessionView: View {
                 BlockProgressStrip(engine: engine)
                 videoCard
                 exerciseCard
+                howToSection
                 phaseCard()
                 setTrackerSection
                 lastSetLogSection
@@ -226,6 +227,7 @@ struct SessionView: View {
                         }
                         // First while resting: it's the one thing to tap, and there's little height.
                         lastSetLogSection
+                        howToSection
                         setTrackerSection
                         upNextSection
                         healthSection
@@ -269,6 +271,7 @@ struct SessionView: View {
                 VStack(spacing: 12) {
                     ScrollView {
                         VStack(spacing: 20) {
+                            howToSection
                             setTrackerSection
                             lastSetLogSection
                             upNextSection
@@ -287,6 +290,14 @@ struct SessionView: View {
         .padding(.horizontal, padding)
         .padding(.top, 8)
         .padding(.bottom, 8)
+    }
+
+    /// Form cues for the exercise on screen (during rest, the one coming up).
+    @ViewBuilder
+    private var howToSection: some View {
+        if kind == .workout, let index = engine.headlineExerciseIndex() {
+            HowToCard(exercise: engine.exercises[index])
+        }
     }
 
     @ViewBuilder
