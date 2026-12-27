@@ -72,7 +72,7 @@ struct LibraryView: View {
         if videosOnly && entry.video == nil { return false }
         if let patterns = category.patterns, !patterns.contains(entry.pattern ?? "") { return false }
         if !equipmentFilter.isEmpty {
-            let needsNothing = entry.equipment.isEmpty
+            let needsNothing = database.library?.canDo(entry, with: []) ?? entry.equipment.isEmpty
             let uses = Set(entry.equipment + (entry.alternatives ?? []).flatMap { $0 })
             if !(needsNothing && equipmentFilter.contains(Self.noEquipmentID)) && uses.isDisjoint(with: equipmentFilter) {
                 return false
@@ -286,8 +286,7 @@ struct LibraryView: View {
 
     private func equipmentNames(_ entry: ExerciseEntry) -> String {
         guard let library = database.library, !entry.equipment.isEmpty else { return "No equipment" }
-        return entry.equipment.map { id in library.file.equipment.first { $0.id == id }?.name ?? id }
-            .joined(separator: ", ")
+        return library.equipmentNames(entry.equipment).joined(separator: ", ")
     }
 }
 
@@ -428,7 +427,7 @@ struct ExerciseDetailView: View {
                 if !entry.secondary.isEmpty {
                     LabeledContent("Also works", value: names(entry.secondary, in: muscles))
                 }
-                LabeledContent("Equipment", value: entry.equipment.isEmpty ? "None" : names(entry.equipment, in: equipment))
+                LabeledContent("Equipment", value: entry.equipment.isEmpty ? "None" : database.library?.equipmentNames(entry.equipment).joined(separator: ", ") ?? names(entry.equipment, in: equipment))
                 if let alternatives = entry.alternatives, !alternatives.isEmpty {
                     LabeledContent("Or use", value: alternatives.map { names($0, in: equipment) }.joined(separator: "; "))
                 }

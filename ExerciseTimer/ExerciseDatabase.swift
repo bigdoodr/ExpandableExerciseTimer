@@ -87,8 +87,7 @@ final class ExerciseDatabase {
 
     private func equipmentSummary(for entry: ExerciseEntry, in library: ExerciseLibrary) -> String {
         guard !entry.equipment.isEmpty else { return "No equipment" }
-        let names = entry.equipment.map { id in library.file.equipment.first { $0.id == id }?.name ?? id }
-        return names.joined(separator: ", ")
+        return library.equipmentNames(entry.equipment).joined(separator: ", ")
     }
 
     // MARK: - Which exercise is this?
