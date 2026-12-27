@@ -224,8 +224,9 @@ struct SessionView: View {
                             if hasVideo || isTimed { exerciseCard }
                             if hasVideo || !isTimed { phaseCard() }
                         }
-                        setTrackerSection
+                        // First while resting: it's the one thing to tap, and there's little height.
                         lastSetLogSection
+                        setTrackerSection
                         upNextSection
                         healthSection
                     }
