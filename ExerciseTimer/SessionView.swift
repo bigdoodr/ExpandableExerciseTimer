@@ -225,9 +225,14 @@ struct SessionView: View {
                             if hasVideo || isTimed { exerciseCard }
                             if hasVideo || !isTimed { phaseCard() }
                         }
+<<<<<<< HEAD
                         howToSection
                         setTrackerSection
+=======
+                        // First while resting: it's the one thing to tap, and there's little height.
+>>>>>>> origin/claude/project-thread-csqdap
                         lastSetLogSection
+                        setTrackerSection
                         upNextSection
                         healthSection
                     }

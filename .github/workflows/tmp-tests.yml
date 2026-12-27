@@ -1,11 +1,11 @@
 name: Temporary compile check
 on:
   push:
-    branches: [claude/project-thread-csqdap]
+    branches: [claude/project-thread-xozqk7]
 permissions:
   contents: read
 concurrency:
-  group: tmp-tests-fold
+  group: tmp-tests-howto
   cancel-in-progress: true
 jobs:
   test:
@@ -17,34 +17,28 @@ jobs:
           persist-credentials: false
       - name: Mac build
         run: |
-          xcodebuild -version
           set -o pipefail
           xcodebuild build -project "ExerciseTimer.xcodeproj" -scheme "ExerciseTimer" -destination "generic/platform=macOS" CODE_SIGNING_ALLOWED=NO 2>&1 | tee mac.txt | grep -E "error:|BUILD "
-      - name: Boot the iPhone Duo
-        if: success() || failure()
-        timeout-minutes: 12
-        run: |
-          mkdir -p /tmp/shots
-          xcrun simctl list devices available | grep -E "^--|Duo"
-          ID=$(xcrun simctl list devices available | grep -m1 'iPhone Duo (' | grep -oE '[0-9A-F-]{36}')
-          echo "ID=$ID" >> $GITHUB_ENV
-          xcrun simctl bootstatus "$ID" -b | tail -2
-          xcrun devicectl device orientation set --help | head -40
-          clang -fobjc-arc -framework Foundation -o tmp-duo/duo-hinge tmp-duo/duo-hinge.m
       - name: Unit tests
         if: success() || failure()
         timeout-minutes: 25
         run: |
+          mkdir -p /tmp/shots
+          ID=$(xcrun simctl list devices available | grep -m1 'iPhone 1.*Pro (' | grep -oE '[0-9A-F-]{36}')
+          DUO=$(xcrun simctl list devices available | grep -m1 'iPhone Duo (' | grep -oE '[0-9A-F-]{36}')
+          echo "ID=$ID" >> $GITHUB_ENV; echo "DUO=$DUO" >> $GITHUB_ENV
+          xcrun simctl bootstatus "$ID" -b | tail -1
           set -o pipefail
           xcodebuild test -project "ExerciseTimer.xcodeproj" -scheme "ExerciseTimer" -destination "id=$ID" -derivedDataPath dd -parallel-testing-enabled NO -only-testing:ExerciseTimerTests CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO 2>&1 | tee log.txt | grep --line-buffered -E "error:|✘|TEST |Test run"
-      - name: Fold pictures
+      - name: Pictures
         if: success() || failure()
-        timeout-minutes: 25
+        timeout-minutes: 30
         run: |
-          /usr/bin/python3 tmp-duo/duo-hinge-server.py --port 8765 &
-          trap "kill $!" EXIT
           set -o pipefail
-          xcodebuild test -project "ExerciseTimer.xcodeproj" -scheme "ExerciseTimer" -destination "id=$ID" -derivedDataPath dd -parallel-testing-enabled NO -only-testing:ExerciseTimerUITests/TmpFoldTests CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO 2>&1 | tee ui.txt | grep --line-buffered -E "error:|TEST |FOLD|SHOT|crash"
+          for D in "$ID" "$DUO"; do
+            xcrun simctl bootstatus "$D" -b | tail -1
+            xcodebuild test -project "ExerciseTimer.xcodeproj" -scheme "ExerciseTimer" -destination "id=$D" -derivedDataPath dd -parallel-testing-enabled NO -only-testing:ExerciseTimerUITests/TmpHowToTests CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO 2>&1 | tee -a ui.txt | grep --line-buffered -E "error:|TEST |HITTABLE|SHOT|crash"
+          done
       - name: Print pictures
         if: always()
         run: |
