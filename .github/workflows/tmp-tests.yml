@@ -29,6 +29,7 @@ jobs:
           ID=$(xcrun simctl list devices available | grep -m1 'iPhone Duo (' | grep -oE '[0-9A-F-]{36}')
           echo "ID=$ID" >> $GITHUB_ENV
           xcrun simctl bootstatus "$ID" -b | tail -2
+          xcrun devicectl device orientation set --help | head -40
           clang -fobjc-arc -framework Foundation -o tmp-duo/duo-hinge tmp-duo/duo-hinge.m
       - name: Unit tests
         if: success() || failure()
