@@ -54,6 +54,10 @@ final class WatchWorkoutEngine: ObservableObject {
 
     var upNextText: String { mirror?.upNextText(kind: kind, now: now) ?? "" }
 
+    /// Count-up clocks, from the same engine calls as the phone's.
+    var openRestElapsed: TimeInterval { mirror?.openRestElapsed(at: now) ?? 0 }
+    var setTimerElapsed: TimeInterval? { mirror?.setTimerElapsed(at: now) }
+
     var windowTimeRemaining: TimeInterval? { mirror?.windowTimeRemaining(at: now) }
 
     var totalSets: Int { mirror?.plan.workStepCount ?? 0 }

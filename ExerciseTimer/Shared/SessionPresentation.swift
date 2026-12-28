@@ -6,12 +6,13 @@ import Foundation
 // iPhone, Mac and Apple Watch can never disagree (they used to compute Up Next independently).
 
 enum PhaseStyle: Equatable {
-    case timedWork, manualWork, rest, finished
+    case timedWork, manualWork, rest, openRest, finished
 }
 
 extension SessionEngine {
     func phaseStyle() -> PhaseStyle {
         guard let step = currentStep else { return .finished }
+        if state.isOpenResting { return .openRest }
         if step.isRest { return .rest }
         return step.duration == nil ? .manualWork : .timedWork
     }
@@ -70,7 +71,7 @@ extension SessionEngine {
         switch phaseStyle() {
         case .timedWork: return kind.activePhaseLabel
         case .manualWork: return kind.manualPhaseLabel
-        case .rest: return kind.restPhaseLabel
+        case .rest, .openRest: return kind.restPhaseLabel
         case .finished: return kind.upNextCompleteLabel
         }
     }
@@ -83,6 +84,12 @@ extension SessionEngine {
             return "Then: " + describeAfter(stepIndex: plan.steps.firstIndex(of: upcoming) ?? state.stepIndex, kind: kind, now: now)
         }
         return "Up Next: " + describeAfter(stepIndex: state.stepIndex, kind: kind, now: now)
+    }
+
+    /// The count-up clock for the set in progress: only rep-based sets whose exercise asks for it.
+    func setTimerElapsed(at now: Date) -> TimeInterval? {
+        guard phaseStyle() == .manualWork, currentExercise?.showsSetTimer == true else { return nil }
+        return phaseElapsed(at: now)
     }
 
     private func describeAfter(stepIndex: Int, kind: SessionKind, now: Date) -> String {
@@ -115,6 +122,11 @@ enum SessionFormat {
         let total = Int(interval.rounded(.up))
         let h = total / 3600, m = (total % 3600) / 60, s = total % 60
         return h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%d:%02d", m, s)
+    }
+
+    /// For clocks that count up: whole seconds passed, so they start at 0:00.
+    static func elapsed(_ interval: TimeInterval) -> String {
+        time(max(0, interval).rounded(.down))
     }
 
     static func weight(_ weight: Double?, unit: WeightUnit) -> String {

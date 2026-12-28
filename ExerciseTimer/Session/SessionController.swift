@@ -186,10 +186,21 @@ final class SessionController: ObservableObject {
         afterChange(events: events)
     }
 
+    /// Skipping during an untimed rest just ends the rest, so there's nothing to undo.
     func skip() {
+        if engine.state.isOpenResting { endOpenRest(); return }
         let events = engine.skip(now: Date())
         offerUndo("Skipped")
         afterChange(events: events)
+    }
+
+    /// An unplanned rest with no set length (see `SessionEngine.startOpenRest`).
+    func startOpenRest() {
+        afterChange(events: engine.startOpenRest(now: Date()), playCue: false)
+    }
+
+    func endOpenRest() {
+        afterChange(events: engine.endOpenRest(now: Date()), playCue: false)
     }
 
     func skipBlock() {
@@ -219,6 +230,13 @@ final class SessionController: ObservableObject {
 
     func updateReps(exerciseIndex: Int, reps: Int?, repsMax: Int?) {
         engine.updateExercise(at: exerciseIndex) { $0.targetReps = reps; $0.targetRepsMax = repsMax }
+        onExerciseAdjusted(engine.exercises[exerciseIndex])
+        afterChange(events: [], playCue: false)
+    }
+
+    /// Show or hide the count-up clock for a rep-based exercise.
+    func setShowsSetTimer(_ shows: Bool, exerciseIndex: Int) {
+        engine.updateExercise(at: exerciseIndex) { $0.showsSetTimer = shows }
         onExerciseAdjusted(engine.exercises[exerciseIndex])
         afterChange(events: [], playCue: false)
     }
@@ -400,6 +418,10 @@ final class SessionController: ObservableObject {
             completeSet()
         case .skipPhase:
             skip()
+        case .startRest:
+            startOpenRest()
+        case .endRest:
+            endOpenRest()
         case .undo:
             undo()
         case .healthData(let heartRate, let activeCalories, let zone):

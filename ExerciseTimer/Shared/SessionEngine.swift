@@ -51,8 +51,13 @@ struct SessionState: Codable, Equatable {
     var restSkipped: TimeInterval = 0
     /// Time spent in a set that was cut short by ending the workout.
     var partialActiveTime: TimeInterval = 0
+    /// When the untimed rest in progress began (see `SessionEngine.startOpenRest`), moved forward
+    /// by any pause taken during it. `nil` when there isn't one, and in states synced from a
+    /// build that didn't have it.
+    var openRestStart: Date? = nil
 
     var isPaused: Bool { pausedAt != nil }
+    var isOpenResting: Bool { openRestStart != nil }
 }
 
 /// Things a host might react to (sound, haptics, watch sync). Coalesced per call.
@@ -126,6 +131,19 @@ struct SessionEngine: Equatable {
         return max(0, end.timeIntervalSince(reference))
     }
 
+    /// How long the current phase has been going, leaving out pauses and untimed rests: the
+    /// count-up clock for rep-based sets. The same figure ends up in `SetRecord.activeDuration`.
+    func phaseElapsed(at now: Date) -> TimeInterval {
+        let reference = state.openRestStart ?? state.pausedAt ?? now
+        return max(0, reference.timeIntervalSince(state.phaseStart) - state.phasePausedTotal)
+    }
+
+    /// How long the untimed rest in progress has lasted, or `nil` when there isn't one.
+    func openRestElapsed(at now: Date) -> TimeInterval? {
+        guard let start = state.openRestStart else { return nil }
+        return max(0, (state.pausedAt ?? now).timeIntervalSince(start))
+    }
+
     /// Time left in the Timed Superset window the current step belongs to, if any.
     func windowTimeRemaining(at now: Date) -> TimeInterval? {
         guard let w = currentStep?.window, let deadline = state.windowDeadlines[w] else { return nil }
@@ -158,7 +176,9 @@ struct SessionEngine: Equatable {
             // Hard-cap budget windows end the chain wherever it is.
             if step.kind == .work, let w = step.window, plan.windows[w].isHardCap,
                let deadline = state.windowDeadlines[w], deadline <= now,
-               state.phaseEnd.map({ deadline <= $0 }) ?? true {
+               state.isOpenResting || (state.phaseEnd.map({ deadline <= $0 }) ?? true) {
+                // An untimed rest doesn't stop a hard cap: that clock is the workout.
+                closeOpenRest(at: deadline)
                 // The set in progress was cut off by the cap, so it doesn't count as completed.
                 finishPhase(at: deadline, skipped: true, log: nil)
                 events.insert(.budgetExpired)
@@ -167,7 +187,8 @@ struct SessionEngine: Equatable {
                 continue
             }
 
-            guard let end = state.phaseEnd, end <= now else { break }
+            // An untimed rest lasts until the person ends it.
+            guard !state.isOpenResting, let end = state.phaseEnd, end <= now else { break }
             finishPhase(at: end, skipped: false, log: nil)
             beginStep(state.stepIndex + 1, at: end)
             events.insert(.phaseChanged)
@@ -188,11 +209,41 @@ struct SessionEngine: Equatable {
         state.phaseEnd = state.phaseEnd?.addingTimeInterval(delta)
         // Budgets freeze while paused, too.
         for (k, v) in state.windowDeadlines { state.windowDeadlines[k] = v.addingTimeInterval(delta) }
+        // An untimed rest doesn't count time spent paused.
+        state.openRestStart = state.openRestStart?.addingTimeInterval(delta)
         state.phasePausedTotal += delta
         state.totalPaused += delta
     }
 
     // MARK: User actions
+
+    /// Start an unplanned rest with no set length. During a set, the set waits: its countdown or
+    /// count-up picks up where it left off afterwards. During a planned rest, the countdown is
+    /// dropped and you rest until you say so. A Timed Superset's time budget keeps running.
+    @discardableResult
+    mutating func startOpenRest(now: Date) -> EngineEvents {
+        guard currentStep != nil, !state.isOpenResting else { return [] }
+        if state.isPaused { resume(now: now) }
+        state.openRestStart = now
+        return .phaseChanged
+    }
+
+    /// End the untimed rest: back to the set it interrupted, or on to the next set if it took
+    /// over a planned rest.
+    @discardableResult
+    mutating func endOpenRest(now: Date) -> EngineEvents {
+        guard let step = currentStep, state.isOpenResting else { return [] }
+        if state.isPaused { resume(now: now) }
+        if step.isRest {
+            closeOpenRest(at: now)
+            pushUndo()
+            finishPhase(at: now, skipped: false, log: nil)
+            beginStep(state.stepIndex + 1, at: now)
+        } else {
+            closeOpenRest(at: now)
+        }
+        return tick(now: now).union(.phaseChanged)
+    }
 
     /// Finish the current work step (the "Reps Complete" / "Done" button) and log what was done.
     /// `reps`/`weight` default to the exercise's targets.
@@ -200,16 +251,19 @@ struct SessionEngine: Equatable {
     mutating func completeSet(now: Date, reps: Int? = nil, weight: Double? = nil) -> EngineEvents {
         guard let step = currentStep, step.kind == .work else { return [] }
         if state.isPaused { resume(now: now) }
+        closeOpenRest(at: now)
         pushUndo()
         finishPhase(at: now, skipped: false, log: SetLog(reps: reps, weight: weight))
         beginStep(state.stepIndex + 1, at: now)
         return tick(now: now).union(.phaseChanged)
     }
 
-    /// Skip the current phase (a set or a rest).
+    /// Skip the current phase (a set or a rest). During an untimed rest, that's the rest, not the
+    /// set waiting behind it.
     @discardableResult
     mutating func skip(now: Date) -> EngineEvents {
         guard currentStep != nil else { return [] }
+        if state.isOpenResting { return endOpenRest(now: now) }
         if state.isPaused { resume(now: now) }
         pushUndo()
         finishPhase(at: now, skipped: true, log: nil)
@@ -223,6 +277,7 @@ struct SessionEngine: Equatable {
     mutating func skipBlock(now: Date) -> EngineEvents {
         guard let step = currentStep else { return [] }
         if state.isPaused { resume(now: now) }
+        closeOpenRest(at: now)
         pushUndo()
         finishPhase(at: now, skipped: true, log: nil)
         jump(to: plan.blocks[step.block].endStep, at: now, markSkipped: true)
@@ -295,6 +350,7 @@ struct SessionEngine: Equatable {
     mutating func end(now: Date) {
         guard !state.isFinished else { return }
         if state.isPaused { resume(now: now) }
+        closeOpenRest(at: now)
         finishPhase(at: now, skipped: false, log: nil, endingEarly: true)
         state.isFinished = true
         state.endedEarly = true
@@ -307,6 +363,24 @@ struct SessionEngine: Equatable {
     private mutating func pushUndo() {
         undoStack.append(UndoSnapshot(exercises: exercises, state: state))
         if undoStack.count > Self.undoLimit { undoStack.removeFirst() }
+    }
+
+    /// Stop the untimed rest's clock at `time` and account for it. During a set, it counts as rest
+    /// and the set's own clock moves past it; during a planned rest it's simply part of that rest,
+    /// which `finishPhase` measures from start to finish.
+    private mutating func closeOpenRest(at time: Date) {
+        guard let start = state.openRestStart else { return }
+        state.openRestStart = nil
+        guard let step = currentStep else { return }
+        if step.isRest {
+            // Resting past the planned end isn't rest skipped.
+            state.phaseEnd = min(state.phaseEnd ?? time, time)
+        } else {
+            let length = max(0, time.timeIntervalSince(start))
+            state.restTime += length
+            state.phasePausedTotal += length
+            state.phaseEnd = state.phaseEnd?.addingTimeInterval(length)
+        }
     }
 
     private mutating func recompile(keeping step: PlanStep) {
@@ -370,6 +444,7 @@ struct SessionEngine: Equatable {
 
     private mutating func beginStep(_ index: Int, at time: Date, armWindow: Bool = true) {
         state.phasePausedTotal = 0
+        state.openRestStart = nil
         guard index < plan.steps.count else {
             state.stepIndex = plan.steps.count
             state.isFinished = true
@@ -407,7 +482,7 @@ extension SessionEngine {
     var nextEventDate: Date? {
         guard !state.isPaused, let step = currentStep else { return nil }
         var candidates: [Date] = []
-        if let end = state.phaseEnd { candidates.append(end) }
+        if let end = state.phaseEnd, !state.isOpenResting { candidates.append(end) }
         if step.kind == .work, let w = step.window, plan.windows[w].isHardCap, let d = state.windowDeadlines[w] {
             candidates.append(d)
         }

@@ -573,3 +573,209 @@ struct Phase1FollowUpTests {
         #expect(w[1] > w[3])
     }
 }
+
+// MARK: - Untimed rest and the set timer
+
+@MainActor
+struct OpenRestTests {
+    @Test func setTimerCountsUpFromZeroAndMatchesTheLog() {
+        var curl = reps("Curl", sets: 2)
+        curl.showsSetTimer = true
+        var engine = SessionEngine(exercises: [curl], now: t0)
+        #expect(engine.setTimerElapsed(at: t0) == 0)
+        #expect(engine.setTimerElapsed(at: at(42.5)) == 42.5)
+        #expect(SessionFormat.elapsed(0.9) == "0:00")
+        #expect(SessionFormat.elapsed(42.9) == "0:42")
+        engine.pause(now: at(20))
+        #expect(engine.setTimerElapsed(at: at(100)) == 20)
+        engine.resume(now: at(120))
+        engine.completeSet(now: at(130))
+        #expect(engine.lastRecord?.activeDuration == 30)
+        #expect(engine.setTimerElapsed(at: at(130)) == 0)
+    }
+
+    @Test func setTimerIsOffUnlessAskedForAndNeverOnTimedSets() {
+        #expect(SessionEngine(exercises: [reps("Curl")], now: t0).setTimerElapsed(at: at(5)) == nil)
+        var plank = timed("Plank")
+        plank.showsSetTimer = true
+        #expect(SessionEngine(exercises: [plank], now: t0).setTimerElapsed(at: at(5)) == nil)
+    }
+
+    @Test func restDuringARepSetIsNotCountedAsWork() {
+        var engine = SessionEngine(exercises: [reps("Curl", sets: 2)], now: t0)
+        engine.startOpenRest(now: at(10))
+        #expect(engine.phaseStyle() == .openRest)
+        #expect(engine.openRestElapsed(at: at(70)) == 60)
+        #expect(engine.nextEventDate == nil)
+        engine.endOpenRest(now: at(70))
+        #expect(engine.phaseStyle() == .manualWork)
+        #expect(engine.state.stepIndex == 0)
+        engine.completeSet(now: at(90))
+        #expect(engine.lastRecord?.activeDuration == 30)
+        #expect(engine.recap(now: at(90)).restTime == 60)
+    }
+
+    @Test func restDuringATimedSetHoldsItsCountdown() {
+        var engine = SessionEngine(exercises: [timed("Plank", sets: 2, duration: 30)], now: t0)
+        engine.startOpenRest(now: at(10))
+        engine.tick(now: at(500))
+        #expect(engine.state.stepIndex == 0)
+        engine.endOpenRest(now: at(500))
+        #expect(engine.timeRemaining(at: at(500)) == 20)
+        engine.tick(now: at(520))
+        #expect(engine.state.records.first?.activeDuration == 30)
+    }
+
+    @Test func restingPastAPlannedRestThenMovesOn() {
+        var engine = SessionEngine(exercises: [reps("Curl", sets: 2, rest: 60)], now: t0)
+        engine.completeSet(now: at(20))
+        engine.startOpenRest(now: at(50))
+        engine.tick(now: at(200))
+        #expect(engine.currentStep?.isRest == true)
+        engine.endOpenRest(now: at(200))
+        #expect(engine.currentStep?.kind == .work)
+        let recap = engine.recap(now: at(200))
+        #expect(recap.restTime == 180)
+        #expect(recap.restSkipped == 0)
+    }
+
+    @Test func pausingAnUntimedRestStopsItsClock() {
+        var engine = SessionEngine(exercises: [reps("Curl")], now: t0)
+        engine.startOpenRest(now: at(10))
+        engine.pause(now: at(30))
+        #expect(engine.openRestElapsed(at: at(300)) == 20)
+        engine.resume(now: at(300))
+        #expect(engine.openRestElapsed(at: at(310)) == 30)
+        engine.endOpenRest(now: at(310))
+        engine.completeSet(now: at(315))
+        #expect(engine.lastRecord?.activeDuration == 15)
+        #expect(engine.recap(now: at(315)).restTime == 30)
+    }
+
+    @Test func skipEndsTheRestAndKeepsTheSet() {
+        var engine = SessionEngine(exercises: [reps("Curl", sets: 2)], now: t0)
+        engine.startOpenRest(now: at(10))
+        engine.skip(now: at(20))
+        #expect(engine.state.stepIndex == 0)
+        #expect(!engine.state.isOpenResting)
+        #expect(engine.state.records.isEmpty)
+    }
+
+    @Test func completingOrEndingDuringTheRestStillCountsIt() {
+        var engine = SessionEngine(exercises: [reps("Curl", sets: 2)], now: t0)
+        engine.startOpenRest(now: at(10))
+        engine.completeSet(now: at(40))
+        #expect(engine.lastRecord?.activeDuration == 10)
+        #expect(!engine.state.isOpenResting)
+        engine.startOpenRest(now: at(45))
+        engine.end(now: at(60))
+        let recap = engine.recap(now: at(60))
+        #expect(recap.restTime == 45)
+        #expect(recap.activeTime == 15)
+    }
+
+    @Test func aHardCapStillRunsOutDuringTheRest() {
+        var a = reps("A")
+        a.chainRepeatCount = 5
+        a.groupTimeBudget = 60
+        a.groupTimeBudgetScope = .wholeChain
+        var engine = SessionEngine(exercises: [a, reps("B", linked: true), reps("C")], now: t0)
+        engine.startOpenRest(now: at(20))
+        #expect(engine.nextEventDate == at(60))
+        let events = engine.tick(now: at(90))
+        #expect(events.contains(.budgetExpired))
+        #expect(engine.currentExercise?.name == "C")
+        #expect(!engine.state.isOpenResting)
+        #expect(engine.recap(now: at(90)).restTime == 40)
+    }
+
+    @Test func undoLeavesNoRestBehind() {
+        var engine = SessionEngine(exercises: [reps("Curl", sets: 3)], now: t0)
+        engine.completeSet(now: at(10))
+        engine.startOpenRest(now: at(12))
+        engine.undo(now: at(20))
+        #expect(engine.state.stepIndex == 0)
+        #expect(!engine.state.isOpenResting)
+    }
+
+    @Test func theWatchMirrorsTheRest() throws {
+        var engine = SessionEngine(exercises: [reps("Curl", sets: 2)], now: t0)
+        engine.startOpenRest(now: at(10))
+        let sync = SessionSync(workoutID: UUID(), revision: 1, engine: engine)
+        let data = try JSONEncoder().encode(WorkoutCommand.sync(sync))
+        guard case .sync(let received) = try JSONDecoder().decode(WorkoutCommand.self, from: data) else {
+            Issue.record("not a sync")
+            return
+        }
+        let mirror = SessionEngine(exercises: received.exercises, state: received.state)
+        #expect(mirror.phaseStyle() == .openRest)
+        #expect(mirror.openRestElapsed(at: at(25)) == 15)
+    }
+
+    @Test func dataSavedBeforeTheseExistedStillLoads() throws {
+        func without(_ key: String, _ data: Data) throws -> Data {
+            var object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+            object[key] = nil
+            return try JSONSerialization.data(withJSONObject: object)
+        }
+        let exercise = try JSONDecoder().decode(Exercise.self, from: without("showsSetTimer", JSONEncoder().encode(reps("Curl"))))
+        #expect(!exercise.showsSetTimer)
+        let state = SessionState(phaseStart: t0, startedAt: t0)
+        #expect(try JSONDecoder().decode(SessionState.self, from: without("openRestStart", JSONEncoder().encode(state))) == state)
+    }
+}
+
+// MARK: - One exercise's history
+
+@MainActor
+struct ExerciseHistoryTests {
+    private func set(_ name: String, reps: Int? = nil, weight: Double? = nil, unit: WeightUnit = .lbs,
+                     seconds: TimeInterval = 40, skipped: Bool = false) -> SetRecord {
+        SetRecord(exerciseID: UUID(), exerciseIndex: 0, exerciseName: name, round: 1, reps: reps, weight: weight,
+                  weightUnit: unit, activeDuration: seconds, skipped: skipped, completedAt: t0)
+    }
+
+    private func workout(_ day: Double, kind: SessionKind = .workout, _ sets: [SetRecord]) -> CompletedWorkout {
+        CompletedWorkout(date: at(day * 86_400), kind: kind, routineName: "Push", duration: 600, completedNaturally: true, records: sets)
+    }
+
+    @Test func keepsOnlyThisExercisesCompletedSetsOldestFirst() {
+        let history = ExerciseHistory(workouts: [
+            workout(3, [set("Bench", reps: 8, weight: 140), set("Row", reps: 8, weight: 200)]),
+            workout(1, [set("Bench", reps: 10, weight: 135), set("Bench", weight: 135, skipped: true)]),
+            workout(2, [set("Row", reps: 5)]),
+            workout(4, kind: .timer, [set("Bench")]),
+        ]) { $0 == "Bench" }
+        #expect(history.entries.map(\.date) == [at(86_400), at(3 * 86_400)])
+        #expect(history.entries.allSatisfy { $0.sets.count == 1 })
+        #expect(history.points(.topWeight).map(\.value) == [135, 140])
+        #expect(history.points(.estimatedMax).first?.value == 135 * (1 + 10.0 / 30))
+    }
+
+    @Test func offersOnlyMetricsWithData() {
+        let pushUps = ExerciseHistory(workouts: [workout(1, [set("Push-Up", reps: 20)])]) { _ in true }
+        #expect(pushUps.availableMetrics == [.bestReps])
+        let plank = ExerciseHistory(workouts: [workout(1, [set("Plank", seconds: 60)])]) { _ in true }
+        #expect(plank.availableMetrics == [.longestSet])
+        #expect(ExerciseHistory(workouts: []) { _ in true }.availableMetrics.isEmpty)
+    }
+
+    @Test func mixedUnitsAreShownInTheLatestOne() throws {
+        let history = ExerciseHistory(workouts: [
+            workout(1, [set("Bench", reps: 5, weight: 220.46226218, unit: .lbs)]),
+            workout(2, [set("Bench", reps: 5, weight: 102.5, unit: .kg)]),
+        ]) { _ in true }
+        #expect(history.unit == .kg)
+        let first = try #require(history.points(.topWeight).first?.value)
+        #expect(abs(first - 100) < 0.001)
+    }
+
+    @Test func looksUpEachNameOnce() {
+        var asked: [String] = []
+        _ = ExerciseHistory(workouts: (1...5).map { workout(Double($0), [set("Bench", reps: 5), set("Row", reps: 5)]) }) {
+            asked.append($0)
+            return true
+        }
+        #expect(asked.sorted() == ["Bench", "Row"])
+    }
+}

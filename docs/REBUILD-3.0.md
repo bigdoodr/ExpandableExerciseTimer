@@ -116,6 +116,15 @@ Notes:
 
 The engine files are plain Foundation. These tests were run on Swift 6.1 (Linux) against the same source files.
 
+## Added after 3.0
+
+- **Untimed rest** (`SessionEngine.startOpenRest` / `endOpenRest`): stored as `SessionState.openRestStart`, not as a plan step. During a set, the set's clock waits; during a planned rest, it replaces the countdown. It counts as rest in the recap. A Timed Superset's budget keeps running, and a whole-chain cap still ends the chain.
+- **Count-up timer** (`Exercise.showsSetTimer`): shows `phaseElapsed`, the same figure logged as `SetRecord.activeDuration`.
+- **Exercise history** (`Shared/ExerciseHistory.swift`, `ExerciseHistoryView.swift`): matches by name, including other names in the exercise file.
+- **Timers and the Fitness Focus**: `startWatchApp(with:)` is the only way to open the watch app, so a plain timer uses it too. It passes `timerLaunchConfiguration`, and the watch then never creates an `HKWorkoutSession`. Don't prepare one for timers: watchOS treats it as a workout. The cost is that the watch app doesn't stay in front during a timer the way it does in a workout.
+- **Touch Lock** (watch): the locked screen has to fit a 40 mm watch without scrolling. An app can't block the system's notification swipe.
+- `SessionMoreMenu` is `Equatable` on purpose: rebuilding an open menu on every clock tick made it miss taps.
+
 ## Not built yet (ideas)
 
 - Watch: log reps with the Digital Crown before confirming, and add an Undo button. The `.undo` command already exists.
@@ -123,4 +132,3 @@ The engine files are plain Foundation. These tests were run on Swift 6.1 (Linux)
 - An on-device Foundation Models "training note": a pre-workout preview and a post-workout summary of progression.
 - Equipment tags on exercises, plus "similar exercise" suggestions for Swap.
 - Live Activity / Dynamic Island countdown, driven by `SessionEngine.nextEventDate`.
-- An exercise history screen with charts (estimated 1RM using `Progression.estimatedOneRepMax`).

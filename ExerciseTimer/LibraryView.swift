@@ -455,6 +455,7 @@ struct ExerciseDetailView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            ExerciseHistoryLink(name: entry.name)
             if let credit = entry.credit {
                 Section {
                     if let link = credit.url.flatMap(URL.init(string:)) {
@@ -547,6 +548,7 @@ struct CustomExerciseDetailView: View {
             } footer: {
                 Text("You added this exercise by typing its name. It has no video or form cues. Manage your exercises in Settings > My Exercises.")
             }
+            ExerciseHistoryLink(name: name)
             if let onAdd {
                 Section {
                     Button {

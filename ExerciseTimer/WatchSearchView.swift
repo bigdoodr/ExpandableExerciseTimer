@@ -91,10 +91,11 @@ struct WatchSearchView: View {
         }
         .onAppear {
             watchFound = connectivity.isWatchReachable
-            // If the watch app is already running, .wake tells it to prepare its HK session.
+            // If the watch app is already running, .wake tells it a session is coming (for a
+            // workout, it prepares its HK session).
             // (sendMessage from iPhone→watch cannot LAUNCH the watch app — it only delivers
             // when the watch app is already reachable.)
-            WatchConnectivityManager.shared.sendWorkoutCommand(.wake)
+            WatchConnectivityManager.shared.sendWorkoutCommand(.wake(kind: kind))
             // Actually launch the watch app. HKHealthStore.startWatchApp(with:) is the only
             // API that launches the watch app from the iPhone; it delivers the configuration
             // to WatchAppDelegate.handle(_:) on the watch.
@@ -135,7 +136,11 @@ struct WatchSearchView: View {
         if ScreenshotMode.isActive { return }   // no Health permission prompt over a recording
         #endif
         guard HKHealthStore.isHealthDataAvailable() else { return }
-        let config = HealthKitWorkoutManager.workoutConfiguration(for: activityType)
+        // Opening the watch app needs a workout configuration even for a plain timer; the timer one
+        // tells the watch not to begin a workout session.
+        let config = kind == .workout
+            ? HealthKitWorkoutManager.workoutConfiguration(for: activityType)
+            : HealthKitWorkoutManager.timerLaunchConfiguration
         Task { @MainActor in
             // Ensure iPhone-side HealthKit authorization when tracking is on
             if healthKitEnabled {

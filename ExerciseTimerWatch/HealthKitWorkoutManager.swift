@@ -151,6 +151,14 @@ final class HealthKitWorkoutManager: NSObject, ObservableObject {
         }
     }
 
+    /// Ends a session that was prepared but never started, so a plain timer doesn't run with a
+    /// leftover workout session behind it. A workout that's under way is left alone.
+    func discardPreparedSession() {
+        guard let session = workoutSession, session.state == .notStarted || session.state == .prepared else { return }
+        workoutSession = nil
+        session.end()
+    }
+
     /// Prepares a workout session without starting it, causing watchOS to surface the app on wrist raise.
     /// Call this on receipt of the `.wake` command so the Watch app is ready before the user acts.
     func prepareWorkoutSession(with configuration: HKWorkoutConfiguration) async {
@@ -366,6 +374,21 @@ final class HealthKitWorkoutManager: NSObject, ObservableObject {
         }
 #endif
         legacyWorkoutBuilder = nil
+    }
+
+    /// What the iPhone passes to `startWatchApp(with:)` to open the watch app for a plain timer.
+    /// `startWatchApp` is the only way to open it and always takes a workout configuration, so
+    /// timers are marked by an unknown location (workouts are always indoor). The mark travels with
+    /// the launch itself, so it can't arrive late the way a separate message could.
+    static var timerLaunchConfiguration: HKWorkoutConfiguration {
+        let config = HKWorkoutConfiguration()
+        config.activityType = .other
+        config.locationType = .unknown
+        return config
+    }
+
+    static func isTimerLaunch(_ configuration: HKWorkoutConfiguration) -> Bool {
+        configuration.locationType == .unknown
     }
 
     static func workoutConfiguration(for activityTypeName: String?) -> HKWorkoutConfiguration {
