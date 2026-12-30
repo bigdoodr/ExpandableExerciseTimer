@@ -208,7 +208,7 @@ struct WatchWorkoutView: View {
                 HoldToConfirmButton(title: "Skip \(engine.kind == .workout ? "Rest" : "Break")", tint: .orange) { skipPhase() }
             case .timedWork, .finished: EmptyView()
             }
-            HoldToConfirmButton(title: "Unlock", tint: .gray) {
+            HoldToConfirmButton(title: "Unlock", tint: .gray, isCompact: true) {
                 WKInterfaceDevice.current().play(.click)
                 touchLocked = false
             }
@@ -975,6 +975,8 @@ private struct HoldToConfirmButton: View {
     let title: String
     let tint: Color
     var holdDuration: TimeInterval = 1.0
+    /// Small and only as wide as its text, to sit below a main button without competing with it.
+    var isCompact = false
     @Environment(\.watchHoldButtonPadding) private var verticalPadding
     let action: () -> Void
 
@@ -982,13 +984,13 @@ private struct HoldToConfirmButton: View {
 
     var body: some View {
         Text(isHolding ? "Keep holding…" : "Hold: \(title)")
-            .font(.caption)
-            .bold()
+            .font(isCompact ? .caption2 : .caption)
+            .fontWeight(isCompact ? .regular : .bold)
             .lineLimit(1)
             .minimumScaleFactor(0.75)
-            .padding(.horizontal, 6)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, verticalPadding)
+            .padding(.horizontal, isCompact ? 14 : 6)
+            .frame(maxWidth: isCompact ? nil : .infinity)
+            .padding(.vertical, isCompact ? 5 : verticalPadding)
             .background(alignment: .leading) {
                 // Fill grows left-to-right while held and snaps back on release.
                 GeometryReader { proxy in
