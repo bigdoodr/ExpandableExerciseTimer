@@ -343,6 +343,13 @@ struct SessionBuilderView: View {
         if WCSession.isSupported() {
             pushContextToWatch()
             WatchConnectivityManager.shared.sendWorkoutCommand(.wake(kind: kind))
+            if kind == .timer {
+                // Don't wait for the watch: with no workout session to keep its app running, it
+                // often can't answer. The timer runs here and the watch picks it up when it's looked at.
+                WatchLauncher.open(kind: kind, activityType: nil)
+                launchWorkoutDirectly()
+                return
+            }
             isSearchingForWatch = true
             return
         }

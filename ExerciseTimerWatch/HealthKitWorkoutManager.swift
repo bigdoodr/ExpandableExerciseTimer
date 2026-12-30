@@ -159,6 +159,16 @@ final class HealthKitWorkoutManager: NSObject, ObservableObject {
         session.end()
     }
 
+    /// Forgets the last workout's results, so a plain timer's recap doesn't show them.
+    func clearLastWorkout() {
+        guard !isWorkoutActive, liveWorkoutBuilder == nil else { return }
+        finishedWorkout = nil
+        liveZoneSnapshot = []
+        heartRate = 0
+        activeCalories = 0
+        startError = nil
+    }
+
     /// Prepares a workout session without starting it, causing watchOS to surface the app on wrist raise.
     /// Call this on receipt of the `.wake` command so the Watch app is ready before the user acts.
     func prepareWorkoutSession(with configuration: HKWorkoutConfiguration) async {

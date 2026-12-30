@@ -76,6 +76,9 @@ struct WatchWorkoutView: View {
                case .start = cmd {
                 handleCommand(cmd)
             }
+            // Catch up on a session that began, changed or ended while the app was asleep.
+            handleCommand(connectivity.parkedSync)
+            if engine.isWorkoutRunning, engine.kind == .timer { WatchTimerAlerts.shared.requestPermission() }
         }
         #if DEBUG
         .task { loadScreenshotScene() }
@@ -112,7 +115,7 @@ struct WatchWorkoutView: View {
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             } else {
-                Text("Start a timer\non your iPhone")
+                Text(connectivity.receivedSessionKind == .timer ? "Waiting for the timer\non your iPhone…" : "Start a timer\non your iPhone")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -302,7 +305,7 @@ struct WatchWorkoutView: View {
                     .foregroundStyle(.secondary)
                 
                 // Reps and weight share one line (e.g. "8–10 reps @ 50 LB"), matching the phone.
-                if let currentEx = engine.currentExercise {
+                if engine.kind == .workout, let currentEx = engine.currentExercise {
                     HStack(spacing: 4) {
                         if !currentEx.isTimeBased {
                             // No target reps means as many reps as possible.
@@ -731,7 +734,7 @@ struct WatchWorkoutView: View {
         workoutStartDate = Date()
         sessionElapsed = 0
         
-        if !hkEnabled { healthKit.discardPreparedSession() }
+        if !hkEnabled { beginWithoutHealth() }
         if hkEnabled {
             Task {
                 await healthKit.requestAuthorization()
@@ -745,9 +748,19 @@ struct WatchWorkoutView: View {
         }
     }
     
+    /// A session with no Health tracking, such as any plain timer: no workout session, and nothing
+    /// from the last workout left to show up in its recap.
+    private func beginWithoutHealth() {
+        healthKit.discardPreparedSession()
+        healthKit.clearLastWorkout()
+        heartRateReadings = []
+        if engine.kind == .timer, scenePhase == .active { WatchTimerAlerts.shared.requestPermission() }
+    }
+
     private func endWorkoutWithRecap(completedNaturally: Bool) {
         recapData = makeRecap(completedNaturally: completedNaturally)
         engine.stopWorkout()
+        WatchTimerAlerts.shared.cancel()
         connectivity.sendWorkoutCommand(.stop)
         Task {
             await healthKit.endWorkout()
@@ -829,7 +842,7 @@ struct WatchWorkoutView: View {
             workoutStartDate = Date()
             sessionElapsed = 0
             
-            if !hkEnabled { healthKit.discardPreparedSession() }
+            if !hkEnabled { beginWithoutHealth() }
             if hkEnabled {
                 Task {
                     await healthKit.requestAuthorization()
@@ -845,7 +858,7 @@ struct WatchWorkoutView: View {
         case .sync(let sync):
             // Already ended here (e.g. End was pressed on the watch): the iPhone's final state is old news.
             if showRecap && sync.workoutID == currentWorkoutID { break }
-            let wasRunning = engine.isWorkoutRunning
+            let previous = engine.isWorkoutRunning ? engine.workoutID : nil
             if engine.apply(sync) {
                 // The iPhone finished (or ended) the workout. Show the recap right away so the
                 // `.stop` that follows is recognised as already handled.
@@ -859,10 +872,12 @@ struct WatchWorkoutView: View {
                         connectivity.sendWorkoutCommand(.zoneSummary(zones: zones, workoutID: currentWorkoutID))
                     }
                 }
-            } else if !wasRunning && engine.isWorkoutRunning {
+            } else if engine.isWorkoutRunning, engine.workoutID == sync.workoutID, previous != sync.workoutID {
                 // Adopted a live session whose .start we missed (watch app opened late).
                 showRecap = false
                 recapData = nil
+                heartRateReadings = []
+                if engine.kind == .timer { beginWithoutHealth() }
                 currentWorkoutID = sync.workoutID
                 workoutStartDate = sync.state.startedAt
             }

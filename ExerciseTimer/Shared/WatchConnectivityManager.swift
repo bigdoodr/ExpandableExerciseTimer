@@ -72,10 +72,8 @@ final class WatchConnectivityManager: NSObject, ObservableObject {
             }
             return
         }
-        if case .stop = command, lastContext[WCContextKey.sessionSync] != nil {
-            lastContext[WCContextKey.sessionSync] = nil
-            try? session.updateApplicationContext(lastContext)
-        }
+        // The finished state stays parked after a session ends, so a watch that was asleep then
+        // learns it's over instead of counting on. A watch that isn't following it ignores it.
 
         // Zone summaries are computed only once the HealthKit session has finished, which
         // routinely lands while the counterpart is backgrounded or mid-transition.
@@ -86,6 +84,10 @@ final class WatchConnectivityManager: NSObject, ObservableObject {
             return
         }
 
+        // Never queue a timer's `.start` either: it could arrive after the timer is over and start it
+        // again on the watch. The state parked above has all the watch needs to join in.
+        let isTimerStart = if case .start(_, .timer, _, _, _) = command { true } else { false }
+
         if session.isReachable {
             session.sendMessage(message, replyHandler: nil) { error in
                 print("WC sendMessage failed: \(error.localizedDescription)")
@@ -95,6 +97,7 @@ final class WatchConnectivityManager: NSObject, ObservableObject {
                 case .healthData, .stop, .pause, .resume, .repsComplete, .skipPhase, .startRest, .endRest, .wake, .undo, .sync: return
                 default: break
                 }
+                if isTimerStart { return }
                 session.transferUserInfo(message)
             }
         } else {
@@ -103,9 +106,37 @@ final class WatchConnectivityManager: NSObject, ObservableObject {
             case .healthData, .stop, .pause, .resume, .repsComplete, .skipPhase, .startRest, .endRest, .wake, .undo, .sync: return
             default: break
             }
+            if isTimerStart { return }
             session.transferUserInfo(message)
         }
     }
+
+    #if os(watchOS)
+    /// The newest session state the iPhone has parked, for when the app comes to the front: one that
+    /// arrived in the background may not have reached the view.
+    var parkedSync: WorkoutCommand? {
+        guard let data = session?.receivedApplicationContext[WCContextKey.sessionSync] as? Data else { return nil }
+        return try? JSONDecoder().decode(WorkoutCommand.self, from: data)
+    }
+
+    /// The iPhone opened this app for a plain timer. Until its intervals arrive, don't offer the
+    /// workout that was here before.
+    func prepareForTimer() {
+        guard receivedSessionKind != .timer else { return }
+        receivedSessionKind = .timer
+        receivedExercises = []
+        receivedHealthKitEnabled = false
+        receivedActivityType = nil
+    }
+
+    /// Keeps a background wake-up going until what the iPhone sent has been handled.
+    func finishPendingContent() async {
+        for _ in 0..<20 where session?.activationState != .activated || session?.hasContentPending == true {
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+        try? await Task.sleep(for: .milliseconds(300))
+    }
+    #endif
     
     /// Update application context with exercise list (reliable, persisted delivery).
     /// `hrZoneSettings` isn't defaulted to `HRZoneStore.load()` because a default-argument
@@ -169,6 +200,9 @@ final class WatchConnectivityManager: NSObject, ObservableObject {
         // A session state parked in the application context (see `sendWorkoutCommand`).
         if let syncData = message[WCContextKey.sessionSync] as? Data,
            let command = try? JSONDecoder().decode(WorkoutCommand.self, from: syncData) {
+            #if os(watchOS)
+            if case .sync(let sync) = command { WatchTimerAlerts.shared.update(sync) }
+            #endif
             Task { @MainActor in
                 self.receivedCommand = command
                 self.commandSequence += 1
@@ -177,6 +211,9 @@ final class WatchConnectivityManager: NSObject, ObservableObject {
 
         if let commandData = message[WCContextKey.workoutCommand] as? Data,
            let command = try? JSONDecoder().decode(WorkoutCommand.self, from: commandData) {
+            #if os(watchOS)
+            if case .sync(let sync) = command { WatchTimerAlerts.shared.update(sync) }
+            #endif
             Task { @MainActor in
                 self.receivedCommand = command
                 self.commandSequence += 1

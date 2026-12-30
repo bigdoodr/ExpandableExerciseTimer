@@ -14,6 +14,7 @@
 		CA94BC912F60BE8C00C90CE6 /* WatchWorkoutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA94BC742F60490E00C90CE6 /* WatchWorkoutView.swift */; };
 		CA94BCA32F657BB800C90CE6 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CA94BCA22F657BB800C90CE6 /* Assets.xcassets */; };
 		CACA56032F6E2A4C007F017F /* HealthKitWorkoutManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA94BC732F6048E200C90CE6 /* HealthKitWorkoutManager.swift */; platformFilter = ios; };
+		CAFE000000000000A1E27501 /* WatchTimerAlerts.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAFE000000000000A1E27500 /* WatchTimerAlerts.swift */; };
 		CAD94DCC2F6AECA400388A6B /* WatchWorkoutEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAD94DCB2F6AECA400388A6B /* WatchWorkoutEngine.swift */; };
 /* End PBXBuildFile section */
 
@@ -68,6 +69,7 @@
 		CA94BCA22F657BB800C90CE6 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		CA94BCA42F65930000C90CE6 /* ExpandableExerciseTimerWatch-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "ExpandableExerciseTimerWatch-Info.plist"; sourceTree = "<group>"; };
 		CACA557D2F6D6869007F017F /* ExpandableExerciseTimerWatch.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ExpandableExerciseTimerWatch.entitlements; sourceTree = "<group>"; };
+		CAFE000000000000A1E27500 /* WatchTimerAlerts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchTimerAlerts.swift; sourceTree = "<group>"; };
 		CAD94DCB2F6AECA400388A6B /* WatchWorkoutEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchWorkoutEngine.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -186,6 +188,7 @@
 				CA94BC742F60490E00C90CE6 /* WatchWorkoutView.swift */,
 				CA94BC752F60491A00C90CE6 /* Info.plist */,
 				CA94BC762F60491E00C90CE6 /* ExerciseTimerWatch.entitlements */,
+				CAFE000000000000A1E27500 /* WatchTimerAlerts.swift */,
 				CAD94DCB2F6AECA400388A6B /* WatchWorkoutEngine.swift */,
 			);
 			path = ExerciseTimerWatch;
@@ -396,6 +399,7 @@
 			files = (
 				CA94BC912F60BE8C00C90CE6 /* WatchWorkoutView.swift in Sources */,
 				CA94BC902F60BE7D00C90CE6 /* HealthKitWorkoutManager.swift in Sources */,
+				CAFE000000000000A1E27501 /* WatchTimerAlerts.swift in Sources */,
 				CAD94DCC2F6AECA400388A6B /* WatchWorkoutEngine.swift in Sources */,
 				CA94BC8F2F60BE6B00C90CE6 /* ExerciseTimerWatchApp.swift in Sources */,
 			);

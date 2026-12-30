@@ -291,7 +291,7 @@ struct SessionPresentationTests {
         a.chainRepeatCount = 3
         var phone = SessionEngine(exercises: [a, reps("Row", rest: 45, linked: true)], now: t0)
         phone.completeSet(now: at(20))
-        let sync = SessionSync(workoutID: UUID(), revision: 1, engine: phone)
+        let sync = SessionSync(workoutID: UUID(), revision: 1, engine: phone, kind: .workout)
         #expect(sync.setsCompleted == 1)
         #expect(sync.state.records.count == 1)
         let decoded = try JSONDecoder().decode(SessionSync.self, from: JSONEncoder().encode(sync))
@@ -701,7 +701,7 @@ struct OpenRestTests {
     @Test func theWatchMirrorsTheRest() throws {
         var engine = SessionEngine(exercises: [reps("Curl", sets: 2)], now: t0)
         engine.startOpenRest(now: at(10))
-        let sync = SessionSync(workoutID: UUID(), revision: 1, engine: engine)
+        let sync = SessionSync(workoutID: UUID(), revision: 1, engine: engine, kind: .timer)
         let data = try JSONEncoder().encode(WorkoutCommand.sync(sync))
         guard case .sync(let received) = try JSONDecoder().decode(WorkoutCommand.self, from: data) else {
             Issue.record("not a sync")
@@ -722,6 +722,46 @@ struct OpenRestTests {
         #expect(!exercise.showsSetTimer)
         let state = SessionState(phaseStart: t0, startedAt: t0)
         #expect(try JSONDecoder().decode(SessionState.self, from: without("openRestStart", JSONEncoder().encode(state))) == state)
+    }
+}
+
+// MARK: - Phase alerts
+
+@MainActor
+struct SessionAlertTests {
+    @Test func bothDevicesBuildTheSameAlerts() {
+        var phone = SessionEngine(exercises: [timed("Tea", sets: 2, duration: 30)], now: t0)
+        let early = phone.upcomingAlerts(kind: .timer, after: t0)
+        #expect(early.first?.fireDate == at(30))
+        #expect(early.first?.title == "Interval Complete")
+        #expect(early.last?.body == "All Done!")
+        #expect(Set(early.map(\.identifier)).count == early.count)
+
+        // Scheduled again a phase later, each remaining alert keeps its identifier and time.
+        phone.tick(now: at(30))
+        #expect(phone.upcomingAlerts(kind: .timer, after: at(31)) == Array(early.dropFirst()))
+        let sync = SessionSync(workoutID: UUID(), revision: 2, engine: phone, kind: .timer)
+        let watch = SessionEngine(exercises: sync.exercises, state: sync.state)
+        #expect(watch.upcomingAlerts(kind: .timer, after: at(31)) == Array(early.dropFirst()))
+    }
+
+    @Test func noAlertsWhilePausedOrWaitingForThePerson() {
+        var engine = SessionEngine(exercises: [timed("Tea", sets: 2, duration: 30)], now: t0)
+        engine.startOpenRest(now: at(5))
+        #expect(engine.upcomingAlerts(kind: .timer, after: at(5)).isEmpty)
+        engine.endOpenRest(now: at(10))
+        #expect(engine.upcomingAlerts(kind: .timer, after: at(10)).first?.fireDate == at(35))
+        engine.pause(now: at(12))
+        #expect(engine.upcomingAlerts(kind: .timer, after: at(12)).isEmpty)
+        #expect(SessionEngine(exercises: [reps("Curl")], now: t0).upcomingAlerts(kind: .workout, after: t0).isEmpty)
+    }
+
+    @Test func syncFromAnOlderVersionStillLoads() throws {
+        let sync = SessionSync(workoutID: UUID(), revision: 1, engine: SessionEngine(exercises: [reps("Curl")], now: t0), kind: .timer)
+        var object = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(sync)) as? [String: Any])
+        #expect(object["kind"] as? String == "timer")
+        object["kind"] = nil
+        #expect(try JSONDecoder().decode(SessionSync.self, from: JSONSerialization.data(withJSONObject: object)).kind == nil)
     }
 }
 

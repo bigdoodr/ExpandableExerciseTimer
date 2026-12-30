@@ -1,4 +1,5 @@
 import Foundation
+import UserNotifications
 
 // MARK: - Shared wording
 //
@@ -142,6 +143,55 @@ enum SessionFormat {
     }
 }
 
+// MARK: - Phase alerts
+
+/// A notification for the end of a phase. The iPhone and the watch build the same ones, with the
+/// same identifiers, so the system can treat a pair as one alert.
+struct SessionAlert: Equatable {
+    nonisolated static let identifierPrefix = "exercisePhaseEnd"
+
+    var identifier: String
+    var title: String
+    var body: String
+    var fireDate: Date
+
+    func request(from now: Date) -> UNNotificationRequest {
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        content.sound = .default
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(0.1, fireDate.timeIntervalSince(now)), repeats: false)
+        return UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
+    }
+}
+
+extension SessionEngine {
+    /// Every upcoming phase end that will happen without input (up to the next rep-based set).
+    /// Identifiers come from the step, so both devices agree on them whenever each one schedules.
+    func upcomingAlerts(kind: SessionKind, after now: Date, limit: Int = 24) -> [SessionAlert] {
+        guard !state.isPaused else { return [] }
+        var alerts: [SessionAlert] = []
+        var projection = self
+        while alerts.count < limit, let step = projection.currentStep,
+              let fire = projection.nextEventDate, fire > now {
+            let identifier = "\(SessionAlert.identifierPrefix)-\(projection.state.stepIndex)"
+            projection.tick(now: fire)
+            var alert = SessionAlert(identifier: identifier, title: kind.activeCompleteNotificationTitle, body: "", fireDate: fire)
+            if step.isRest {
+                alert.title = kind.restCompleteNotificationTitle
+                if let next = projection.currentStep, next.kind == .work {
+                    alert.body = "Up next: \(projection.displayName(ofExercise: next.exerciseIndex, kind: kind))"
+                }
+            } else {
+                alert.body = projection.state.isFinished ? kind.recapCompletedTitle : projection.phaseLabel(kind: kind).capitalized
+            }
+            alerts.append(alert)
+            if projection.state.isFinished { break }
+        }
+        return alerts
+    }
+}
+
 // MARK: - Watch sync payload
 
 /// Everything the watch needs to mirror the phone exactly: the (possibly edited) exercise list and
@@ -156,14 +206,16 @@ struct SessionSync: Codable, Equatable {
     /// Counts from the full set log, for the watch's recap.
     var setsCompleted: Int
     var exercisesPerformed: Int
+    /// Workout or plain timer, for a watch that missed the `.start`. Nil from versions before this.
+    var kind: SessionKind?
 }
 
 extension SessionSync {
-    init(workoutID: UUID, revision: Int, engine: SessionEngine) {
+    init(workoutID: UUID, revision: Int, engine: SessionEngine, kind: SessionKind) {
         var trimmed = engine.state
         trimmed.records = engine.lastRecord.map { [$0] } ?? []
         let done = engine.state.records.filter { !$0.skipped }
         self.init(workoutID: workoutID, revision: revision, exercises: engine.exercises, state: trimmed,
-                  setsCompleted: done.count, exercisesPerformed: Set(done.map(\.exerciseIndex)).count)
+                  setsCompleted: done.count, exercisesPerformed: Set(done.map(\.exerciseIndex)).count, kind: kind)
     }
 }

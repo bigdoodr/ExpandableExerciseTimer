@@ -1,7 +1,4 @@
 import SwiftUI
-#if canImport(HealthKit)
-import HealthKit
-#endif
 
 // MARK: - Watch Search View
 
@@ -96,9 +93,6 @@ struct WatchSearchView: View {
             // (sendMessage from iPhone→watch cannot LAUNCH the watch app — it only delivers
             // when the watch app is already reachable.)
             WatchConnectivityManager.shared.sendWorkoutCommand(.wake(kind: kind))
-            // Actually launch the watch app. HKHealthStore.startWatchApp(with:) is the only
-            // API that launches the watch app from the iPhone; it delivers the configuration
-            // to WatchAppDelegate.handle(_:) on the watch.
             launchWatchApp()
         }
         .onChange(of: connectivity.isWatchReachable) { _, reachable in
@@ -129,32 +123,19 @@ struct WatchSearchView: View {
         isWorkoutActive = true
     }
 
-    /// Launches the companion watch app on the paired Apple Watch.
     private func launchWatchApp() {
-#if os(iOS) && canImport(HealthKit)
-        #if DEBUG
-        if ScreenshotMode.isActive { return }   // no Health permission prompt over a recording
-        #endif
-        guard HKHealthStore.isHealthDataAvailable() else { return }
-        // Opening the watch app needs a workout configuration even for a plain timer; the timer one
-        // tells the watch not to begin a workout session.
-        let config = kind == .workout
-            ? HealthKitWorkoutManager.workoutConfiguration(for: activityType)
-            : HealthKitWorkoutManager.timerLaunchConfiguration
         Task { @MainActor in
+#if os(iOS) && canImport(HealthKit)
             // Ensure iPhone-side HealthKit authorization when tracking is on
+            #if DEBUG
+            if ScreenshotMode.isActive { return }
+            #endif
             if healthKitEnabled {
                 await HealthKitWorkoutManager.shared.requestAuthorization()
             }
-            HealthKitWorkoutManager.shared.healthStore.startWatchApp(with: config) { success, error in
-                if let error {
-                    print("startWatchApp failed: \(error.localizedDescription)")
-                } else if !success {
-                    print("startWatchApp reported failure (watch app may not be installed)")
-                }
-            }
-        }
 #endif
+            WatchLauncher.open(kind: kind, activityType: activityType)
+        }
     }
 }
 #endif
