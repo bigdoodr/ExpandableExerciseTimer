@@ -100,6 +100,8 @@ public struct ExerciseEntry: Codable, Equatable, Sendable, Identifiable {
     public var swaps: [ExerciseSwap]?
     public var tags: [String]?
     public var aliases: [String]?
+    /// Aliases that find the exercise in a search but shouldn't be shown.
+    public var searchOnlyAliases: [String]?
     /// A path on the site, such as `/resources/SquatFold.mp4`.
     public var video: String?
     public var credit: Credit?
@@ -109,7 +111,7 @@ public struct ExerciseEntry: Codable, Equatable, Sendable, Identifiable {
 
     enum CodingKeys: String, CodingKey {
         case id, name, pattern, primary, secondary, equipment, alternatives, level, unilateral, cues
-        case variationOf, variations, swaps, tags, aliases, video, credit, apps, workoutRandomizer
+        case variationOf, variations, swaps, tags, aliases, searchOnlyAliases, video, credit, apps, workoutRandomizer
     }
 
     public init(from decoder: Decoder) throws {
@@ -129,6 +131,7 @@ public struct ExerciseEntry: Codable, Equatable, Sendable, Identifiable {
         swaps = try c.decodeIfPresent(LossyArray<ExerciseSwap>.self, forKey: .swaps)?.elements
         tags = try c.decodeIfPresent([String].self, forKey: .tags)
         aliases = try c.decodeIfPresent([String].self, forKey: .aliases)
+        searchOnlyAliases = try? c.decodeIfPresent([String].self, forKey: .searchOnlyAliases)
         video = try c.decodeIfPresent(String.self, forKey: .video)
         credit = try? c.decodeIfPresent(Credit.self, forKey: .credit)
         // An app id this build doesn't know is skipped, not an error.
@@ -156,6 +159,11 @@ public struct ExerciseEntry: Codable, Equatable, Sendable, Identifiable {
         self.video = video
         self.apps = apps
         self.workoutRandomizer = workoutRandomizer
+    }
+
+    /// The aliases to show as other names for the exercise.
+    public var shownAliases: [String] {
+        (aliases ?? []).filter { !(searchOnlyAliases ?? []).contains($0) }
     }
 }
 
