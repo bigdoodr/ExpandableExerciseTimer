@@ -1,5 +1,5 @@
 // ExerciseVideos.swift
-// Exercise demo videos. They live on the site (bigdoodr.github.io/resources/*.mp4) and each
+// Exercise demo videos. They live on Cloudflare (videos.scruggsfam.rocks/resources/*.mp4) and each
 // exercise in the shared exercise file names its own (`video`), so a clip recorded for
 // WorkoutRandomizer shows up here too, and a new one appears as soon as the file lists it.
 //
@@ -32,8 +32,8 @@ final class ExerciseVideos {
     static let shared = ExerciseVideos()
 
     private static let modeKey = "videoMode"
-    /// Where the site serves `/resources/...` paths from.
-    nonisolated static let siteURL = URL(string: "https://bigdoodr.github.io/")!
+    /// Where `/resources/...` paths are served from. The exercise file itself stays on the site.
+    nonisolated static let videoHostURL = URL(string: "https://videos.scruggsfam.rocks/")!
 
     var mode: VideoMode {
         didSet { AppDefaults.store.set(mode.rawValue, forKey: Self.modeKey) }
@@ -71,7 +71,7 @@ final class ExerciseVideos {
     nonisolated static func remoteURL(for path: String) -> URL? {
         let trimmed = path.hasPrefix("/") ? String(path.dropFirst()) : path
         guard !trimmed.isEmpty else { return nil }
-        return URL(string: trimmed, relativeTo: siteURL)?.absoluteURL
+        return URL(string: trimmed, relativeTo: videoHostURL)?.absoluteURL
     }
 
     nonisolated static var cacheFolder: URL {
