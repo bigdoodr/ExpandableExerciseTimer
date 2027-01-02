@@ -1,5 +1,5 @@
 # Expandable Exercise Timer
-A flexible workout timer for iPhone, iPad, Mac and Apple Watch. Build routines with timed or rep-based exercises, link them into supersets, follow a 4-week plan that adapts to what you log, and let the timer move you from set to set with rest exactly where you want it.
+A flexible workout timer for iPhone, iPad, Mac and Apple Watch. Build routines with timed or rep-based exercises, link them into supersets, follow a plan that adapts to what you log, and let the timer move you from set to set with rest exactly where you want it.
 
 ## Features
 
@@ -9,7 +9,7 @@ A flexible workout timer for iPhone, iPad, Mac and Apple Watch. Build routines w
 - Timer Controls - Pause, resume, or cancel your routine at any time
 - Supersets & Timed Supersets - Link exercises into circuits with per-round or whole-chain time budgets
 - Set Logging & Progression - Log actual reps and weight; see last time and get "go heavier" suggestions
-- 4-Week Plans - Progressive plans built from your goal, days and equipment, or from built-in programs; each session adapts to what you logged
+- Training Plans - Progressive plans of 4, 6 or 12 weeks, or any length up to 24, built from your goal, days and equipment, or from built-in programs; each session adapts to what you logged
 - Workout Preview - See the whole session block by block, with an estimated time, before you start
 - Swap / Skip / Add Mid-Workout - Change plans on the fly when equipment is taken
 - Exercise Library - Hundreds of exercises by movement, with demo videos, the muscles worked, the equipment needed and how to do each one; filter by category, equipment or "With Video Only", and add any of them to a workout
@@ -57,7 +57,7 @@ Expandable Exercise Timer does not send your data to the developer or to any thi
 
 **Workout routines.** Your custom exercise routines are stored locally on your device using standard iOS storage, and are only included in iCloud/device backups you've configured yourself. They are not sent to the developer or any third party.
 
-**Workout history and plans.** Sets you log (exercise name, reps, weight, timing) and your 4-week plan are kept in files on your device so the app can show "last time", suggest progression and track the plan. You can clear history in Settings.
+**Workout history and plans.** Sets you log (exercise name, reps, weight, timing) and your plan are kept in files on your device so the app can show "last time", suggest progression and track the plan. You can clear history in Settings.
 
 **iCloud sync (optional, off by default).** If you turn on Sync with iCloud in Settings, your logged workouts and your plan are also saved to your own private iCloud database (Apple CloudKit), so your other devices signed in to the same Apple Account can read them. Only your Apple Account can see that data; the developer has no access to it. Turning sync off stops it; clearing history with sync on clears it on all your devices.
 

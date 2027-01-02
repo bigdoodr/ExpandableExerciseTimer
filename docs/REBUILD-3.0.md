@@ -68,9 +68,11 @@ WatchWorkoutEngine (watch):    rebuilds the same SessionEngine from each Session
 ## Training plans (Plan tab)
 
 - **Model** (`Shared/TrainingPlan.swift`, unit-tested):
-  - A `TrainingPlan` holds workouts rotated in order across chosen weekdays, for 4 weeks by default. Two workouts on Mon/Wed/Fri give A B A / B A B.
+  - A `TrainingPlan` holds workouts rotated in order across chosen weekdays, for 4, 6 or 12 weeks, or any length from 1 to 24 (4 by default). Two workouts on Mon/Wed/Fri give A B A / B A B.
   - Sessions are computed, not stored. A finished workout is credited to its session through `CompletedWorkout.planSession`.
 - **Weekly wave**: Week 1 Base → Week 2 Build (top of rep range) → Week 3 Overload (+1 set or round) → Week 4 Deload (−1 set, about 10% lighter).
+  - Longer plans repeat those four weeks. Lengths that aren't a multiple of four reshape the last block (`WeekPhase.schedule`), so every plan of 4 weeks or more ends on a Deload: 6 weeks is Base, Build, Overload, Build, Overload, Deload.
+  - Weights for the week after a Deload come from before it (`TrainingPlan.lastPerformance`), not from the light week.
   - Built-in programs that have their own progression turn the wave off.
   - So does a plan with more routines than training days, because its workouts change from week to week. It runs a whole number of times through its routines and ends on the last one: 12 routines at 4 days a week is 3 weeks. Older plans are fitted the same way when loaded.
 - **Adapts to logs**: before each session, weights carry forward from your last logged sets, and double-progression hints are applied.

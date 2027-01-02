@@ -1,0 +1,54 @@
+name: Temporary compile check
+on:
+  push:
+    branches: [claude/project-thread-z7lkks]
+permissions:
+  contents: read
+concurrency:
+  group: tmp-tests-plan-length
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Mac build
+        run: |
+          set -o pipefail
+          xcodebuild build -project "ExerciseTimer.xcodeproj" -scheme "ExerciseTimer" -destination "generic/platform=macOS" CODE_SIGNING_ALLOWED=NO 2>&1 | tee mac.txt | grep --line-buffered -E "error:|BUILD "
+      - name: Fresh iPhone, not paired with a Watch
+        if: success() || failure()
+        timeout-minutes: 10
+        run: |
+          mkdir -p /tmp/shots
+          ID=$(xcrun simctl create PlanLength "iPhone 17 Pro")
+          echo "ID=$ID" >> $GITHUB_ENV
+          xcrun simctl bootstatus "$ID" -b | tail -1
+      - name: Build tests
+        timeout-minutes: 20
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project "ExerciseTimer.xcodeproj" -scheme "ExerciseTimer" -destination "id=$ID" -derivedDataPath dd -parallel-testing-enabled NO -only-testing:ExerciseTimerTests -only-testing:ExerciseTimerUITests/TmpPlanLengthTests CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO 2>&1 | tee build.txt | grep --line-buffered -E "error:|✘|TEST |Test run"
+      - name: Unit tests
+        timeout-minutes: 12
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project "ExerciseTimer.xcodeproj" -scheme "ExerciseTimer" -destination "id=$ID" -derivedDataPath dd -parallel-testing-enabled NO -only-testing:ExerciseTimerTests CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO 2>&1 | tee log.txt | grep --line-buffered -E "error:|✘|TEST |Test run"
+      - name: Pictures
+        if: success() || failure()
+        timeout-minutes: 12
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project "ExerciseTimer.xcodeproj" -scheme "ExerciseTimer" -destination "id=$ID" -derivedDataPath dd -parallel-testing-enabled NO -only-testing:ExerciseTimerUITests/TmpPlanLengthTests CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO 2>&1 | tee ui.txt | grep --line-buffered -E "error:|✘|TEST |Test run"
+      - name: Print pictures
+        if: always()
+        run: |
+          for f in /tmp/shots/*.png; do
+            sips -s format jpeg -s formatOptions 60 -Z 1100 "$f" --out "${f%.png}.jpg" >/dev/null
+            echo "BEGIN $(basename "${f%.png}")"; base64 -b 200 -i "${f%.png}.jpg"; echo END
+          done
+      - if: failure()
+        run: tail -n 50 mac.txt build.txt log.txt ui.txt

@@ -421,6 +421,57 @@ struct TrainingPlanTests {
         #expect(deload.weight == 90)
     }
 
+    @Test func plansOfFourWeeksOrMoreEndOnADeload() {
+        typealias P = WeekPhase
+        #expect(P.schedule(weeks: 4) == [.base, .build, .overload, .deload])
+        #expect(P.schedule(weeks: 6) == [.base, .build, .overload, .build, .overload, .deload])
+        #expect(P.schedule(weeks: 12) == Array(repeating: P.allCases, count: 3).flatMap { $0 })
+        #expect(P.schedule(weeks: 2) == [.base, .build])
+        for weeks in 4...TrainingPlan.maximumWeeks {
+            let schedule = P.schedule(weeks: weeks)
+            #expect(schedule.count == weeks)
+            #expect(schedule.first == .base && schedule.last == .deload)
+            // Never more than five weeks of work between Deloads.
+            #expect(schedule.split(separator: .deload).allSatisfy { $0.count <= 5 })
+        }
+    }
+
+    @Test func plansRunForTheChosenLength() throws {
+        for weeks in [6, 12, 9] {
+            let plan = PlanGenerator.make(.init(weekdays: [2, 4, 6], weeks: weeks, startDate: monday))
+            #expect(plan.sessions(calendar: utc).count == weeks * 3)
+            #expect(plan.sessions(calendar: utc).last?.week == weeks)
+        }
+        let fiveByFive = try #require(PlanProgram.all.first { $0.id == "5x5" })
+        #expect(fiveByFive.makePlan(startDate: monday, weeks: 12).totalSessions == 36)
+        let home = try #require(PlanProgram.all.first { $0.id == "home-beginner" })
+        #expect(home.makePlan(startDate: monday, weeks: 12).weeks == 4)
+    }
+
+    @Test func weekAfterADeloadStartsFromTheWeightsBeforeIt() {
+        var bench = reps("Bench", sets: 3, reps: 8)
+        bench.targetRepsMax = 12
+        let plan = TrainingPlan(name: "T", startDate: monday, weekdays: [2], weeks: 8,
+                                workouts: [PlanWorkout(name: "A", exercises: [bench])])
+        let store = WorkoutHistoryStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        func log(session index: Int, weight: Double) {
+            let date = monday.addingTimeInterval(Double(index) * 7 * 86_400)
+            let record = SetRecord(exerciseID: bench.id, exerciseIndex: 0, exerciseName: "Bench", round: 1, reps: 10,
+                                   weight: weight, weightUnit: .lbs, activeDuration: 30, skipped: false, completedAt: date)
+            store.add(CompletedWorkout(date: date, kind: .workout, routineName: nil, duration: 1, completedNaturally: true,
+                                       records: [record], planSession: PlanSessionRef(planID: plan.id, index: index)))
+        }
+        let sessions = plan.sessions(calendar: utc)
+        func weight(_ index: Int) -> Double? {
+            plan.exercises(for: sessions[index], lastPerformance: { plan.lastPerformance(of: $0, in: store) })[0].weight
+        }
+        log(session: 2, weight: 100)
+        #expect(weight(3) == 90)    // Deload: 10% under the last logged weight.
+        log(session: 3, weight: 90)
+        #expect(weight(4) == 100)   // Week 5 carries on from week 3.
+        #expect(plan.note(for: sessions[4], lastPerformance: { _ in nil }).first?.contains("A new block") == true)
+    }
+
     @Test func overloadAddsARoundToSupersets() {
         var a = reps("A")
         a.chainRepeatCount = 3
