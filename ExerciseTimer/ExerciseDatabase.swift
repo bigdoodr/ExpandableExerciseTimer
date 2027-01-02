@@ -74,9 +74,9 @@ final class ExerciseDatabase {
             for (index, match) in library.search(text, app: .exerciseTimer, limit: limit).enumerated() {
                 // `search` already ranks its own results; rank them again only to merge with customs.
                 let rank = SearchKey(match.matchedName).rank(for: typed) ?? 3
-                let detail = match.matchedName == match.exercise.name
-                    ? equipmentSummary(for: match.exercise, in: library)
-                    : "Also called \(match.matchedName)"
+                let detail = match.exercise.shownAliases.contains(match.matchedName)
+                    ? "Also called \(match.matchedName)"
+                    : equipmentSummary(for: match.exercise, in: library)
                 ranked.append((ExerciseSuggestion(catalogID: match.exercise.id, name: match.exercise.name, detail: detail),
                                rank, customs.count + index))
             }
