@@ -14,7 +14,7 @@ struct CompletedWorkout: Codable, Equatable, Identifiable {
     var duration: TimeInterval
     var completedNaturally: Bool
     var records: [SetRecord]
-    /// Set when this workout was a session of a 4-week plan (see `TrainingPlan`).
+    /// Set when this workout was a session of a plan (see `TrainingPlan`).
     var planSession: PlanSessionRef? = nil
 }
 
@@ -221,9 +221,11 @@ final class WorkoutHistoryStore {
     }
 
     /// Most recent session containing this exercise — matched by id first (same routine), then by name.
-    func lastPerformance(of exercise: Exercise, before date: Date = .distantFuture) -> LastPerformance? {
+    /// Workouts that `skipping` returns true for are passed over.
+    func lastPerformance(of exercise: Exercise, before date: Date = .distantFuture,
+                         skipping: (CompletedWorkout) -> Bool = { _ in false }) -> LastPerformance? {
         let nameKey = Milestones.key(exercise.name)
-        for workout in workouts.reversed() where workout.date < date {
+        for workout in workouts.reversed() where workout.date < date && !skipping(workout) {
             var sets = workout.records.filter { $0.exerciseID == exercise.id }
             if sets.isEmpty, !nameKey.isEmpty {
                 sets = workout.records.filter { Milestones.key($0.exerciseName) == nameKey }

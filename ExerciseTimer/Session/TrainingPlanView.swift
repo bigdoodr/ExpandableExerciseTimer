@@ -11,31 +11,33 @@ struct PlanProgram: Identifiable {
     let routines: [PreloadedRoutine]
     /// Programs with their own built-in progression skip the base/build/overload/deload wave.
     let usesWeeklyWave: Bool
+    /// Set for a program published with a set length; the others run for as long as you choose.
+    var fixedWeeks: Int? = nil
 
     static let all: [PlanProgram] = [
         PlanProgram(id: "home-beginner", name: "Perfect Home Workout · Beginner",
                     summary: "No equipment. Workouts A and B alternate Mon/Wed/Fri for four weeks.",
                     source: "Athlean-X", sourceURL: "https://learn.athleanx.com/articles/the-perfect-home-workout-one-month-plan",
-                    weekdays: [2, 4, 6], routines: [PreloadedRoutines.homeABeginner, PreloadedRoutines.homeBBeginner], usesWeeklyWave: false),
+                    weekdays: [2, 4, 6], routines: [PreloadedRoutines.homeABeginner, PreloadedRoutines.homeBBeginner], usesWeeklyWave: false, fixedWeeks: 4),
         PlanProgram(id: "home-advanced", name: "Perfect Home Workout · Advanced",
                     summary: "The harder variations of the same no-equipment month.",
                     source: "Athlean-X", sourceURL: "https://learn.athleanx.com/articles/the-perfect-home-workout-one-month-plan",
-                    weekdays: [2, 4, 6], routines: [PreloadedRoutines.homeAAdvanced, PreloadedRoutines.homeBAdvanced], usesWeeklyWave: false),
+                    weekdays: [2, 4, 6], routines: [PreloadedRoutines.homeAAdvanced, PreloadedRoutines.homeBAdvanced], usesWeeklyWave: false, fixedWeeks: 4),
         PlanProgram(id: "5x5", name: "Classic 5×5",
                     summary: "Barbell basics, A/B on Mon/Wed/Fri. Add weight whenever you finish every rep.",
                     source: "StrongLifts 5×5", sourceURL: "https://stronglifts.com/stronglifts-5x5/workout-program/",
                     weekdays: [2, 4, 6], routines: [PreloadedRoutines.fiveByFiveA, PreloadedRoutines.fiveByFiveB], usesWeeklyWave: false),
         PlanProgram(id: "ppl", name: "Perfect PPL Split",
-                    summary: "Push, Pull, Legs twice a week (Mon–Sat), with the 4-week wave applied.",
+                    summary: "Push, Pull, Legs twice a week (Mon–Sat), with Build, Overload and Deload weeks.",
                     source: "Athlean-X", sourceURL: "https://youtu.be/HE45jVN7XKM",
                     weekdays: [2, 3, 4, 5, 6, 7],
                     routines: [PreloadedRoutines.push1, PreloadedRoutines.pull1, PreloadedRoutines.legs1,
                                PreloadedRoutines.push2, PreloadedRoutines.pull2, PreloadedRoutines.legs2], usesWeeklyWave: true),
     ]
 
-    func makePlan(startDate: Date) -> TrainingPlan {
+    func makePlan(startDate: Date, weeks: Int = 4) -> TrainingPlan {
         var plan = PlanGenerator.make(from: routines.map { Routine(name: $0.name, exercises: $0.exercises, kind: .workout) },
-                                      weekdays: weekdays, startDate: startDate, name: name)
+                                      weekdays: weekdays, startDate: startDate, name: name, weeks: fixedWeeks ?? weeks)
         plan.source = source
         plan.sourceURL = sourceURL
         plan.usesWeeklyWave = usesWeeklyWave
@@ -153,13 +155,17 @@ struct TrainingPlanView: View {
                 }
                 .padding(.vertical, 8)
             }
-            Section("How a 4-Week Plan Works") {
+            Section {
                 ForEach(WeekPhase.allCases, id: \.self) { phase in
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Week \(phase.rawValue) · \(phase.title)").font(.subheadline.bold())
                         Text(phase.summary).font(.footnote).foregroundStyle(.secondary)
                     }
                 }
+            } header: {
+                Text("How a Plan Builds")
+            } footer: {
+                Text("Plans run 4, 6 or 12 weeks, or any length you set. Longer ones keep building in the same way, and end with a Deload week.")
             }
         }
     }
@@ -212,7 +218,7 @@ struct TrainingPlanView: View {
             }
 
             ForEach(1...plan.weeks, id: \.self) { week in
-                Section("Week \(week)" + (plan.usesWeeklyWave ? " · \(WeekPhase.forWeek(week).title)" : "")) {
+                Section("Week \(week)" + (plan.usesWeeklyWave ? " · \(plan.phase(ofWeek: week).title)" : "")) {
                     ForEach(sessions.filter { $0.week == week }) { session in
                         sessionRow(plan: plan, session: session, isDone: done.contains(session.index), isNext: session.index == next?.index)
                     }
@@ -224,7 +230,7 @@ struct TrainingPlanView: View {
     /// The week's phase, or "Program" for a published program with its own progression. A plan made
     /// from routines that don't repeat weekly has neither.
     private func weekSuffix(_ plan: TrainingPlan, week: Int) -> String {
-        if plan.usesWeeklyWave { return " · \(WeekPhase.forWeek(week).title)" }
+        if plan.usesWeeklyWave { return " · \(plan.phase(ofWeek: week).title)" }
         return plan.source == nil ? "" : " · Program"
     }
 
@@ -244,7 +250,7 @@ struct TrainingPlanView: View {
     }
 
     private func upNextCard(plan: TrainingPlan, session: PlannedSession) -> some View {
-        let lookup: (Exercise) -> LastPerformance? = { WorkoutHistoryStore.shared.lastPerformance(of: $0) }
+        let lookup: (Exercise) -> LastPerformance? = { plan.lastPerformance(of: $0, in: .shared) }
         let exercises = plan.exercises(for: session, lastPerformance: lookup)
         let workoutName = plan.workouts[session.workoutIndex].name
         let notes = plan.note(for: session, lastPerformance: lookup)
@@ -316,12 +322,12 @@ struct TrainingPlanView: View {
             if !isNext {
                 Menu {
                     Button("Preview Exercises", systemImage: "list.bullet.rectangle") {
-                        let exercises = plan.exercises(for: session) { WorkoutHistoryStore.shared.lastPerformance(of: $0) }
+                        let exercises = plan.exercises(for: session) { plan.lastPerformance(of: $0, in: .shared) }
                         previewing = SessionPreview(id: session.index, exercises: exercises)
                     }
                     if !isDone {
                         Button("Start This Workout", systemImage: "play.fill") {
-                            let exercises = plan.exercises(for: session) { WorkoutHistoryStore.shared.lastPerformance(of: $0) }
+                            let exercises = plan.exercises(for: session) { plan.lastPerformance(of: $0, in: .shared) }
                             start(plan: plan, session: session, exercises: exercises)
                         }
                     }
@@ -373,7 +379,8 @@ struct CreatePlanView: View {
     @State private var options = PlanGenerator.Options()
     @State private var programID = PlanProgram.all.first?.id ?? ""
     @State private var chosenRoutineIDs: [Routine.ID] = []
-    /// Length of a plan whose routines all fit in one week.
+    /// Length of the plan, whichever way it's made. Not used by a program with a length of its own, or
+    /// by a plan with more routines than training days.
     @State private var weeks = 4
     /// Length of a plan with more routines than training days; nil until changed, so it keeps
     /// following the routines and days picked.
@@ -467,6 +474,23 @@ struct CreatePlanView: View {
             .pickerStyle(.inline)
             .labelsHidden()
         }
+        Section {
+            PlanLengthPicker(weeks: $weeks)
+        } header: {
+            Text("Plan Length")
+        } footer: {
+            Text(deloadDescription)
+        }
+    }
+
+    /// Where the lighter weeks fall in a plan of the chosen length.
+    private var deloadDescription: String {
+        let deloads = WeekPhase.schedule(weeks: weeks).enumerated().filter { $0.element == .deload }.map { "\($0.offset + 1)" }
+        switch deloads.count {
+        case 0: return "Plans of 4 weeks or more also get a lighter Deload week to recover."
+        case 1: return "Builds up week by week, with a lighter Deload week to recover in week \(deloads[0])."
+        default: return "Builds up in blocks, with a lighter Deload week to recover in weeks \(deloads.formatted(.list(type: .and)))."
+        }
     }
 
     private var splitDescription: String {
@@ -500,6 +524,19 @@ struct CreatePlanView: View {
             }
         } footer: {
             Text("Programs keep their own schedule; each session still suggests weights from what you logged.")
+        }
+        if let program = PlanProgram.all.first(where: { $0.id == programID }) {
+            Section {
+                if let fixed = program.fixedWeeks {
+                    LabeledContent("Length", value: PlanLengthPicker.label(fixed))
+                } else {
+                    PlanLengthPicker(weeks: $weeks)
+                }
+            } header: {
+                Text("Plan Length")
+            } footer: {
+                if program.fixedWeeks == nil, program.usesWeeklyWave { Text(deloadDescription) }
+            }
         }
     }
 
@@ -546,9 +583,7 @@ struct CreatePlanView: View {
         let times = plan.totalSessions / max(1, plan.workouts.count)
         return Section {
             if plan.repeatsEveryWeek {
-                Stepper(value: $weeks, in: 1...12) {
-                    LabeledContent("Length", value: weeks == 1 ? "1 week" : "\(weeks) weeks")
-                }
+                PlanLengthPicker(weeks: $weeks)
                 Toggle("Weekly Progression", isOn: $weeklyProgression)
             } else {
                 Stepper(value: Binding(get: { times }, set: { timesThrough = $0 }), in: 1...12) {
@@ -559,7 +594,7 @@ struct CreatePlanView: View {
             Text("Plan Length")
         } footer: {
             if plan.repeatsEveryWeek {
-                Text("Weekly Progression runs Base, Build, Overload and Deload weeks, changing sets and reps as you go. Turn it off to do your routines as written.")
+                Text((weeklyProgression ? deloadDescription + " " : "") + "Weekly Progression changes sets and reps as you go. Turn it off to do your routines as written.")
             } else {
                 Text("\(plan.totalSessions) workouts over \(plan.weeks == 1 ? "1 week" : "\(plan.weeks) weeks"), done as written.")
             }
@@ -584,10 +619,12 @@ struct CreatePlanView: View {
     private func generatedPlan() -> TrainingPlan {
         switch source {
         case .build:
+            var options = options
+            options.weeks = weeks
             return PlanGenerator.make(options)
         case .program:
             let program = PlanProgram.all.first { $0.id == programID } ?? PlanProgram.all[0]
-            return program.makePlan(startDate: options.startDate)
+            return program.makePlan(startDate: options.startDate, weeks: weeks)
         case .mine:
             return routinesPlan()
         }
@@ -597,6 +634,41 @@ struct CreatePlanView: View {
         let routines = chosenRoutineIDs.compactMap { id in workoutRoutines.first { $0.id == id } }
         return PlanGenerator.make(from: routines, weekdays: options.weekdays, startDate: options.startDate,
                                   weeks: weeks, timesThrough: timesThrough, usesWeeklyWave: weeklyProgression)
+    }
+}
+
+/// 4, 6 or 12 weeks, or Custom for any other length.
+struct PlanLengthPicker: View {
+    @Binding var weeks: Int
+    @State private var isCustom: Bool
+
+    init(weeks: Binding<Int>) {
+        _weeks = weeks
+        _isCustom = State(initialValue: !TrainingPlan.suggestedWeeks.contains(weeks.wrappedValue))
+    }
+
+    static func label(_ weeks: Int) -> String { weeks == 1 ? "1 week" : "\(weeks) weeks" }
+
+    /// The chosen length, or 0 for Custom, which keeps the current length until it's changed.
+    private var choice: Binding<Int> {
+        Binding(get: { isCustom ? 0 : weeks }, set: { value in
+            isCustom = value == 0
+            if value != 0 { weeks = value }
+        })
+    }
+
+    var body: some View {
+        Picker("Length", selection: choice) {
+            ForEach(TrainingPlan.suggestedWeeks, id: \.self) { Text("\($0) Weeks").tag($0) }
+            Text("Custom").tag(0)
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        if isCustom {
+            Stepper(value: $weeks, in: 1...TrainingPlan.maximumWeeks) {
+                LabeledContent("Length", value: Self.label(weeks))
+            }
+        }
     }
 }
 

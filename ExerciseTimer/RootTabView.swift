@@ -22,7 +22,7 @@ struct RoutineLoadRequest: Equatable {
     let routine: Routine
     let isSavedRoutine: Bool
     let autoStart: Bool
-    /// Set when the routine is a session of the active 4-week plan, so the finished workout is
+    /// Set when the routine is a session of the active plan, so the finished workout is
     /// credited to it.
     var planSession: PlanSessionRef? = nil
 }

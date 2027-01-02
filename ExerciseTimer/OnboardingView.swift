@@ -74,13 +74,13 @@ struct OnboardingView: View {
         #if os(macOS)
         let welcomeDescription = "Five tabs. Exercises builds workouts with weight and target reps. Timers runs plain countdowns and prompts for anything that isn't a workout. Plan, Routines and Library help you decide what to train."
         let buildDescription = "Click \"Add Exercise\", then click the row to set the name, sets and duration. Start typing a name to pick from the exercise list, and click the info button beside it for how-to and a video. Choose Time-Based (automatic countdown) or Rep-Based (you mark each set done). Right-click an exercise and choose \"Superset with Previous\" to chain it with the one above."
-        let planDescription = "Plan builds a progressive four-week plan from your goal, training days and equipment, or runs a program like a classic 5×5, and each session adjusts to what you logged. Library lists hundreds of exercises with demo videos, the muscles they work and form cues, plus your own exercises, ready to add to your workout. Right-click one to add it to Favorites."
+        let planDescription = "Plan builds a progressive plan, as many weeks as you like, from your goal, training days and equipment, or runs a program like a classic 5×5, and each session adjusts to what you logged. Library lists hundreds of exercises with demo videos, the muscles they work and form cues, plus your own exercises, ready to add to your workout. Right-click one to add it to Favorites."
         let routinesDescription = "The Routines tab holds your programs and saved routines, and Browse Routines adds more from the website: search, or filter by goal. Click \"Save as Routine…\" to keep your list, click a saved routine to edit it, or right-click it to export. Siri and Shortcuts can start saved routines hands-free."
         let readyDescription = "Click \"Start Workout\" to begin. Log the reps and weight you actually did, and next time each exercise shows what you did before. A sound plays when each exercise or rest ends. Settings (the gear on the Exercises tab) has videos, Plan reminders and iCloud sync, and reopens this guide."
         #else
         let welcomeDescription = "Five tabs. Exercises builds workouts that track weight and reps and save to the Health app. Timers runs plain countdowns and prompts for anything else, like stretching or study intervals, and never records to Health. Plan, Routines and Library help you decide what to train."
         let buildDescription = "Tap \"Add Exercise\", then tap the row to set the name, sets and duration. Start typing a name to pick from the exercise list, and tap the info button beside it for how-to and a video. Choose Time-Based (automatic countdown) or Rep-Based (you mark each set done). Swipe an exercise right and tap \"Superset\" to chain it with the one above."
-        let planDescription = "Plan builds a progressive four-week plan from your goal, training days and equipment, or runs a program like a classic 5×5, and each session adjusts to what you logged. Library lists hundreds of exercises with demo videos, the muscles they work and form cues, plus your own exercises, ready to add to your workout. Swipe one right to add it to Favorites."
+        let planDescription = "Plan builds a progressive plan, as many weeks as you like, from your goal, training days and equipment, or runs a program like a classic 5×5, and each session adjusts to what you logged. Library lists hundreds of exercises with demo videos, the muscles they work and form cues, plus your own exercises, ready to add to your workout. Swipe one right to add it to Favorites."
         let routinesDescription = "The Routines tab holds your programs and saved routines, and Browse Routines adds more from the website: search, or filter by goal. Tap \"Save as Routine…\" to keep your list, tap a saved routine to edit it, or swipe it to export. Siri and Shortcuts can start saved routines hands-free."
         let readyDescription = "Tap \"Start Workout\" to begin, and log the reps and weight you actually did; next time each exercise shows what you did before. On Apple Watch, press and hold \"Reps Complete\" to confirm a set. Settings (the gear on the Exercises tab) has Heart Rate Zones, videos, Plan reminders, iCloud sync and this guide."
         #endif
@@ -279,6 +279,19 @@ struct OnboardingView: View {
                 )
             ),
         ])
+
+        // 3.2: plan lengths. Shown after the 3.1 slides, as the list is sorted by release.
+        items.append(
+            WhatsNewItem(
+                introducedIn: AppRelease(version: [3, 2], build: 1),
+                step: OnboardingStep(
+                    symbol: "calendar.badge.clock",
+                    color: .green,
+                    title: "Plans as Long as You Like",
+                    description: "Make a plan 4, 6 or 12 weeks long, or choose Custom for any length up to \(TrainingPlan.maximumWeeks) weeks. Longer plans keep building, with lighter Deload weeks to recover, and each new block starts from the weights you worked up to."
+                )
+            )
+        )
 
         // Later 3.1 builds: workout videos, Library filters, Plan reminders, iCloud sync and history,
         // and favorites with My Exercises in the Library.
