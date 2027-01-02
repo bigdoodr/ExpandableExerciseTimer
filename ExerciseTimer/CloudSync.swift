@@ -4,7 +4,7 @@ import CloudKit
 // MARK: - iCloud sync for workout history and the training plan
 //
 // Optional (off by default, Settings > iCloud). When on, every logged workout and the active
-// 4-week plan are mirrored to the person's own private CloudKit database, so another iPhone, iPad
+// training plan are mirrored to the person's own private CloudKit database, so another iPhone, iPad
 // or Mac signed in to the same Apple Account picks up where they left off: same plan, same
 // "Up Next", same "last time" weights.
 //

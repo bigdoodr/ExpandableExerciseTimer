@@ -3,12 +3,14 @@ import Foundation
 // MARK: - Training plans
 //
 // Inspired by Fitness+ Gym Strength: pick a goal, the days you train and the equipment you have,
-// and get a progressive four-week plan. Each session adapts to what you actually logged last
+// and get a progressive plan, four weeks long unless you choose otherwise. Each session adapts to what you actually logged last
 // time (via `Progression.hint`), and the weeks follow a simple wave:
 //   Week 1  Base       — the plan as written
 //   Week 2  Build      — aim for the top of each rep range
 //   Week 3  Overload   — one extra set (or round) per exercise
 //   Week 4  Deload     — one fewer set, ~10% lighter, so you recover before the next block
+// Longer plans repeat those four weeks. When the length isn't a multiple of four, the last block is
+// reshaped (see `WeekPhase.schedule`), so every plan of four weeks or more still ends on a Deload.
 // Everything is computed on-device from the plan + workout history; nothing is stored per session.
 //
 // The wave only makes sense when the same workouts come round every week. A plan made from more
@@ -77,7 +79,21 @@ enum SessionLength: String, Codable, CaseIterable, Identifiable {
 enum WeekPhase: Int, Codable, CaseIterable {
     case base = 1, build, overload, deload
 
-    static func forWeek(_ week: Int) -> WeekPhase { WeekPhase(rawValue: ((week - 1) % 4) + 1) ?? .base }
+    /// The phase of every week of a plan `weeks` long: blocks of Base, Build, Overload, Deload. One or
+    /// two weeks left over stretch the last block to five or six weeks, and three become a short block
+    /// of their own. Plans under four weeks are too short to need a Deload.
+    static func schedule(weeks: Int) -> [WeekPhase] {
+        let block = allCases
+        guard weeks >= 4 else { return Array(block.prefix(max(0, weeks))) }
+        let last: [WeekPhase]
+        switch weeks % 4 {
+        case 1: last = [.base, .build, .build, .overload, .deload]
+        case 2: last = [.base, .build, .overload, .build, .overload, .deload]
+        case 3: last = [.base, .overload, .deload]
+        default: last = block
+        }
+        return Array(repeating: block, count: (weeks - last.count) / 4).flatMap { $0 } + last
+    }
 
     var title: String {
         switch self {
@@ -135,6 +151,29 @@ struct TrainingPlan: Codable, Equatable, Identifiable {
     var totalSessions: Int {
         let full = weeks * weekdays.count
         return sessionLimit.map { min($0, full) } ?? full
+    }
+
+    /// The lengths offered by name when making a plan; any other length up to the maximum is Custom.
+    static let suggestedWeeks = [4, 6, 12]
+    static let maximumWeeks = 24
+
+    /// What the weekly wave asks for in `week` (counted from 1).
+    func phase(ofWeek week: Int) -> WeekPhase {
+        let schedule = WeekPhase.schedule(weeks: weeks)
+        return schedule.indices.contains(week - 1) ? schedule[week - 1] : .base
+    }
+
+    /// What was lifted last time, for working out the next session. Skips this plan's Deload
+    /// workouts, which are light on purpose: the block after one starts from the weights you worked
+    /// up to. Falls back to them when there's nothing else.
+    func lastPerformance(of exercise: Exercise, in store: WorkoutHistoryStore) -> LastPerformance? {
+        guard usesWeeklyWave, !weekdays.isEmpty else { return store.lastPerformance(of: exercise) }
+        let schedule = WeekPhase.schedule(weeks: weeks)
+        return store.lastPerformance(of: exercise, skipping: { workout in
+            guard let ref = workout.planSession, ref.planID == id else { return false }
+            let week = ref.index / weekdays.count
+            return schedule.indices.contains(week) && schedule[week] == .deload
+        }) ?? store.lastPerformance(of: exercise)
     }
 
     /// Whether every workout comes round at least once a week, which is what the weekly wave assumes.
@@ -207,7 +246,7 @@ struct TrainingPlan: Codable, Equatable, Identifiable {
     /// and for what was logged last time.
     func exercises(for session: PlannedSession, lastPerformance: (Exercise) -> LastPerformance?) -> [Exercise] {
         guard workouts.indices.contains(session.workoutIndex) else { return [] }
-        let phase = WeekPhase.forWeek(session.week)
+        let phase = self.phase(ofWeek: session.week)
         var exercises = workouts[session.workoutIndex].exercises
         for i in exercises.indices {
             var e = exercises[i]
@@ -238,6 +277,11 @@ struct TrainingPlan: Codable, Equatable, Identifiable {
                 case .deload:
                     if isChainHead { e.chainRepeatCount = Swift.max(1, e.chainRepeatCount - 1) }
                     else if !e.isSupersetContinuation { e.sets = Swift.max(1, e.sets - 1) }
+                    if !e.isTimeBased, e.weight == nil, let last = lastPerformance(e),
+                       let lastWeight = last.sets.filter({ !$0.skipped }).compactMap(\.weight).max(), lastWeight > 0 {
+                        e.weight = lastWeight
+                        e.weightUnit = last.sets.first?.weightUnit ?? e.weightUnit
+                    }
                     if let w = e.weight, w > 0 {
                         let step = Progression.increment(for: e.weightUnit, weight: w)
                         e.weight = Swift.max(step, ((w * 0.9) / step).rounded() * step)
@@ -251,8 +295,10 @@ struct TrainingPlan: Codable, Equatable, Identifiable {
 
     /// A short, plain-language note for a session — what changed and why (the "Training Note").
     func note(for session: PlannedSession, lastPerformance: (Exercise) -> LastPerformance?) -> [String] {
-        let phase = WeekPhase.forWeek(session.week)
-        var lines = usesWeeklyWave ? ["Week \(session.week) · \(phase.title): \(phase.summary)"] : []
+        let phase = self.phase(ofWeek: session.week)
+        let isNewBlock = phase == .base && session.week > 1
+        let summary = isNewBlock ? "A new block. Back to your usual sets, at the weights you worked up to." : phase.summary
+        var lines = usesWeeklyWave ? ["Week \(session.week) · \(phase.title): \(summary)"] : []
         guard workouts.indices.contains(session.workoutIndex), !(usesWeeklyWave && phase == .deload) else { return lines }
         let template = workouts[session.workoutIndex].exercises
         for (i, e) in template.enumerated() where !e.isTimeBased {
@@ -276,6 +322,7 @@ enum PlanGenerator {
         var equipment: EquipmentLevel = .dumbbells
         var weekdays: [Int] = [2, 4, 6]   // Mon / Wed / Fri
         var length: SessionLength = .short
+        var weeks = 4
         var startDate = Date()
     }
 
@@ -295,7 +342,7 @@ enum PlanGenerator {
         }
         let split = days.count <= 3 ? "Full Body" : (days.count == 4 ? "Upper/Lower" : "Push/Pull/Legs")
         return TrainingPlan(name: "\(o.goal.title) · \(split)", startDate: o.startDate, weekdays: days,
-                            workouts: workouts, goal: o.goal)
+                            weeks: o.weeks, workouts: workouts, goal: o.goal)
     }
 
     /// A plan built from routines you already have (saved or built-in), rotated in order. Routines
