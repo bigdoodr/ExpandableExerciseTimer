@@ -434,8 +434,8 @@ struct ExerciseDetailView: View {
                 if let level = entry.level {
                     LabeledContent("Level", value: level.capitalized)
                 }
-                if let aliases = entry.aliases, !aliases.isEmpty {
-                    LabeledContent("Also called", value: aliases.joined(separator: ", "))
+                if !entry.shownAliases.isEmpty {
+                    LabeledContent("Also called", value: entry.shownAliases.joined(separator: ", "))
                 }
             }
             if let cues = entry.cues, !cues.isEmpty {

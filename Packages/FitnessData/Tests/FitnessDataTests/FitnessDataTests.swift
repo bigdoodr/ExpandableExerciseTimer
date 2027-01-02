@@ -152,6 +152,16 @@ final class ExerciseLibraryTests: XCTestCase {
      ]}
     """.utf8)
 
+    func testSearchOnlyAliasesAreFoundButNotShown() throws {
+        let entry = try JSONDecoder().decode(ExerciseEntry.self, from: Data("""
+        {"id":"squat","name":"New Squats","aliases":["Old Squats","New Squat"],"searchOnlyAliases":["Old Squats"],"apps":["eet"]}
+        """.utf8))
+        XCTAssertEqual(entry.shownAliases, ["New Squat"])
+        let library = ExerciseLibrary(ExerciseFile(revision: "1", muscles: [], equipment: [], patterns: [], exercises: [entry]))
+        XCTAssertEqual(library.search("old sq", app: .exerciseTimer).map(\.exercise.id), ["squat"])
+        XCTAssertEqual(library.exercise(named: "Old Squats")?.id, "squat")
+    }
+
     func testDecodeSkipsBadEntries() throws {
         let file = try JSONDecoder().decode(ExerciseFile.self, from: json)
         XCTAssertEqual(file.exercises.map(\.id), ["step-ups", "lunges", "split-squat", "cable-lunge", "future"])
