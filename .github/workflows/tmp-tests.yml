@@ -19,14 +19,30 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild build -project "ExerciseTimer.xcodeproj" -scheme "ExerciseTimer" -destination "generic/platform=macOS" CODE_SIGNING_ALLOWED=NO 2>&1 | tee mac.txt | grep --line-buffered -E "error:|BUILD "
-      - name: Unit tests and pictures
+      - name: Fresh iPhone, not paired with a Watch
         if: success() || failure()
+        timeout-minutes: 10
         run: |
           mkdir -p /tmp/shots
-          ID=$(xcrun simctl list devices available | grep -m1 -E 'iPhone 1[78] Pro \(' | grep -oE '[0-9A-F-]{36}')
+          ID=$(xcrun simctl create PlanLength "iPhone 17 Pro")
+          echo "ID=$ID" >> $GITHUB_ENV
           xcrun simctl bootstatus "$ID" -b | tail -1
+      - name: Build tests
+        timeout-minutes: 20
+        run: |
           set -o pipefail
-          xcodebuild test -project "ExerciseTimer.xcodeproj" -scheme "ExerciseTimer" -destination "id=$ID" -derivedDataPath dd -parallel-testing-enabled NO -only-testing:ExerciseTimerTests -only-testing:ExerciseTimerUITests/TmpPlanLengthTests CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO 2>&1 | tee log.txt | grep --line-buffered -E "error:|✘|TEST |Test run"
+          xcodebuild build-for-testing -project "ExerciseTimer.xcodeproj" -scheme "ExerciseTimer" -destination "id=$ID" -derivedDataPath dd -parallel-testing-enabled NO -only-testing:ExerciseTimerTests -only-testing:ExerciseTimerUITests/TmpPlanLengthTests CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO 2>&1 | tee build.txt | grep --line-buffered -E "error:|✘|TEST |Test run"
+      - name: Unit tests
+        timeout-minutes: 12
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project "ExerciseTimer.xcodeproj" -scheme "ExerciseTimer" -destination "id=$ID" -derivedDataPath dd -parallel-testing-enabled NO -only-testing:ExerciseTimerTests CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO 2>&1 | tee log.txt | grep --line-buffered -E "error:|✘|TEST |Test run"
+      - name: Pictures
+        if: success() || failure()
+        timeout-minutes: 12
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project "ExerciseTimer.xcodeproj" -scheme "ExerciseTimer" -destination "id=$ID" -derivedDataPath dd -parallel-testing-enabled NO -only-testing:ExerciseTimerUITests/TmpPlanLengthTests CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO 2>&1 | tee ui.txt | grep --line-buffered -E "error:|✘|TEST |Test run"
       - name: Print pictures
         if: always()
         run: |
@@ -35,4 +51,4 @@ jobs:
             echo "BEGIN $(basename "${f%.png}")"; base64 -b 200 -i "${f%.png}.jpg"; echo END
           done
       - if: failure()
-        run: tail -n 60 mac.txt log.txt
+        run: tail -n 50 mac.txt build.txt log.txt ui.txt
