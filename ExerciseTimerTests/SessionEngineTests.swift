@@ -438,7 +438,7 @@ struct TrainingPlanTests {
 
     @Test func plansRunForTheChosenLength() throws {
         for weeks in [6, 12, 9] {
-            let plan = PlanGenerator.make(.init(weekdays: [2, 4, 6], startDate: monday, weeks: weeks))
+            let plan = PlanGenerator.make(.init(weekdays: [2, 4, 6], weeks: weeks, startDate: monday))
             #expect(plan.sessions(calendar: utc).count == weeks * 3)
             #expect(plan.sessions(calendar: utc).last?.week == weeks)
         }
