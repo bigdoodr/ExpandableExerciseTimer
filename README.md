@@ -7,6 +7,8 @@ A flexible workout timer for iPhone, iPad, Mac and Apple Watch. Build routines w
 - Flexible Exercise Types - Set each exercise as time-based or rep-based
 - Configurable Rest Periods - Specify how long to rest after each exercise
 - Timer Controls - Pause, resume, or cancel your routine at any time
+- Count-Up Timer - Optionally time each rep-based set from 0:00 until you mark it complete, set per exercise
+- Untimed Rest - Start a rest at any point, for as long as you need, then pick up where you left off
 - Supersets & Timed Supersets - Link exercises into circuits with per-round or whole-chain time budgets
 - Set Logging & Progression - Log actual reps and weight; see last time and get "go heavier" suggestions
 - 4-Week Plans - Progressive plans built from your goal, days and equipment, or from built-in programs; each session adapts to what you logged
@@ -20,7 +22,9 @@ A flexible workout timer for iPhone, iPad, Mac and Apple Watch. Build routines w
 - Built-In & Browse Routines - Ready-made routines and series (full-body, push/pull/legs, 5×5, home workouts and more), plus Browse Routines for new ones from the website; Add Entire Series copies a whole set at once
 - Timers Tab - Plain countdowns and prompt-based intervals for Tabata, HIIT and stretching
 - Apple Watch Companion - Follow the current exercise, rest countdown, what's next and live heart rate from your wrist
+- Touch Lock on Apple Watch - For gloves and wraps: the workout screen stops scrolling and only answers to press-and-hold
 - Heart Rate Zones & Apple Health - Live heart rate and zones, time in each zone in your summary, and workouts saved to Apple Health
+- Exercise History - See one exercise over time: estimated one-rep max, weight, reps or time, with every logged set
 - Workout History - Every logged workout in Settings > Workout History; delete any you don't want
 - Plan Day Reminders - An optional notification on each day your plan has a workout, at the time you choose
 - iCloud Sync - Optionally keep logged workouts and your plan the same on every iPhone, iPad and Mac, so you pick up where you left off

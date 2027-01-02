@@ -52,6 +52,12 @@ extension SessionKind {
     var endButtonLabel: String { self == .workout ? "End Workout" : "End Timer" }
     var cancelConfirmTitle: String { endAlertTitle }
 
+    /// The untimed rest: `SessionEngine.startOpenRest` and `endOpenRest`.
+    var startOpenRestLabel: String { self == .workout ? "Start Rest" : "Start Break" }
+    var endOpenRestLabel: String { self == .workout ? "End Rest" : "End Break" }
+    /// The same button during a planned rest, where it drops the countdown.
+    var keepRestingLabel: String { self == .workout ? "Rest Without Timer" : "Break Without Timer" }
+
     var upNextCompleteLabel: String { self == .workout ? "Workout Complete" : "All Done" }
 
     var recapCompletedTitle: String { self == .workout ? "Workout Complete!" : "All Done!" }
@@ -98,8 +104,13 @@ enum WorkoutCommand: Codable, Equatable {
     /// iPhone's own Skip button. iPhone remains the timer authority — it advances the phase
     /// and sends the resulting state back to the watch, same as `.repsComplete`.
     case skipPhase
-    /// Sent from iPhone to watch to wake the watch app; watch calls session.prepare() so it surfaces on wrist raise
-    case wake
+    /// Watch → iPhone: start or end an untimed rest, mirroring the iPhone's own buttons.
+    case startRest
+    case endRest
+    /// Sent from iPhone to watch as a session is about to start. For a workout the watch calls
+    /// session.prepare() so it surfaces on wrist raise. For a timer it must not: a workout session
+    /// is what makes watchOS treat it as fitness (and can turn on the Fitness Focus).
+    case wake(kind: SessionKind)
     /// Sent from whichever device recorded the HealthKit workout session to the other device once the
     /// workout ends, so both recaps can show the same time-in-zone breakdown. Only the device that owns
     /// the session can read `HKWorkout.zoneGroupsByType`, so the data has to be forwarded as plain values.

@@ -342,7 +342,14 @@ struct SessionBuilderView: View {
 #if canImport(WatchConnectivity)
         if WCSession.isSupported() {
             pushContextToWatch()
-            WatchConnectivityManager.shared.sendWorkoutCommand(.wake)
+            WatchConnectivityManager.shared.sendWorkoutCommand(.wake(kind: kind))
+            if kind == .timer {
+                // Don't wait for the watch: with no workout session to keep its app running, it
+                // often can't answer. The timer runs here and the watch picks it up when it's looked at.
+                WatchLauncher.open(kind: kind, activityType: nil)
+                launchWorkoutDirectly()
+                return
+            }
             isSearchingForWatch = true
             return
         }
@@ -374,6 +381,7 @@ struct SessionBuilderView: View {
             exercises[index].weightUnit = adjusted.weightUnit
             exercises[index].targetReps = adjusted.targetReps
             exercises[index].targetRepsMax = adjusted.targetRepsMax
+            exercises[index].showsSetTimer = adjusted.showsSetTimer
         }
         guard let loadedRoutineID,
               let routineIndex = savedRoutines.firstIndex(where: { $0.id == loadedRoutineID }),
@@ -382,6 +390,7 @@ struct SessionBuilderView: View {
         savedRoutines[routineIndex].exercises[exerciseIndex].weightUnit = adjusted.weightUnit
         savedRoutines[routineIndex].exercises[exerciseIndex].targetReps = adjusted.targetReps
         savedRoutines[routineIndex].exercises[exerciseIndex].targetRepsMax = adjusted.targetRepsMax
+        savedRoutines[routineIndex].exercises[exerciseIndex].showsSetTimer = adjusted.showsSetTimer
     }
 
     private func loadSavedExercises() {
