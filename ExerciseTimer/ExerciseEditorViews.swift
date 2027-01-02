@@ -379,6 +379,21 @@ struct ExerciseEntryView: View {
                         }
                     }
 
+                    if !exercise.isTimeBased {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Toggle(isOn: $exercise.showsSetTimer) {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "stopwatch")
+                                        .foregroundStyle(.blue)
+                                    Text("Count-Up Timer")
+                                }
+                            }
+                            Text("Shows a clock that starts at 0:00 and runs until you press \(kind.manualAdvanceButtonLabel).")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+
                     if isSupersetAnchor {
                         VStack(alignment: .leading, spacing: 8) {
                             DurationPickerView(title: kind.restBeforeNextLabel, duration: $exercise.restDuration)

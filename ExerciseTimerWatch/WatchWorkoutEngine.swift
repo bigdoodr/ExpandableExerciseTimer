@@ -25,7 +25,9 @@ final class WatchWorkoutEngine: ObservableObject {
     @Published private(set) var exercisesPerformed = 0
     @Published private(set) var now = Date()
 
-    private var workoutID: UUID?
+    private(set) var workoutID: UUID?
+    /// The last session whose end was reported, so its recap shows once.
+    private var endedWorkoutID: UUID?
     private var lastRevision = -1
 
     // MARK: Derived
@@ -53,6 +55,10 @@ final class WatchWorkoutEngine: ObservableObject {
     var phaseStyle: PhaseStyle { mirror?.phaseStyle() ?? .finished }
 
     var upNextText: String { mirror?.upNextText(kind: kind, now: now) ?? "" }
+
+    /// Count-up clocks, from the same engine calls as the phone's.
+    var openRestElapsed: TimeInterval { mirror?.openRestElapsed(at: now) ?? 0 }
+    var setTimerElapsed: TimeInterval? { mirror?.setTimerElapsed(at: now) }
 
     var windowTimeRemaining: TimeInterval? { mirror?.windowTimeRemaining(at: now) }
 
@@ -93,8 +99,15 @@ final class WatchWorkoutEngine: ObservableObject {
             lastRevision = -1
         }
         guard sync.revision > lastRevision else { return false }
-        let wasFinished = isCompleted
         workoutID = sync.workoutID
+        // Without these, a session joined late keeps the last one's kind and Health settings.
+        if let syncKind = sync.kind {
+            kind = syncKind
+            if syncKind == .timer {
+                healthKitEnabled = false
+                activityTypeName = nil
+            }
+        }
         lastRevision = sync.revision
         exercises = sync.exercises
         mirror = SessionEngine(exercises: sync.exercises, state: sync.state)
@@ -103,7 +116,10 @@ final class WatchWorkoutEngine: ObservableObject {
         exercisesPerformed = sync.exercisesPerformed
         if !isWorkoutRunning && !sync.state.isFinished { isWorkoutRunning = true }
         tickTimer()
-        return !wasFinished && sync.state.isFinished
+        // Not "was it finished here": the watch counts along, so it has often got there first.
+        guard sync.state.isFinished, endedWorkoutID != sync.workoutID else { return false }
+        endedWorkoutID = sync.workoutID
+        return true
     }
 
     #if DEBUG
@@ -143,8 +159,8 @@ final class WatchWorkoutEngine: ObservableObject {
         let events = engine.tick(now: now)
         if events.contains(.phaseChanged) {
             WKInterfaceDevice.current().play(.notification)
-            mirror = engine
         }
+        if !events.isEmpty { mirror = engine }
         timeRemaining = engine.timeRemaining(at: now) ?? 0
     }
 

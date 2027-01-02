@@ -186,10 +186,21 @@ final class SessionController: ObservableObject {
         afterChange(events: events)
     }
 
+    /// Skipping during an untimed rest just ends the rest, so there's nothing to undo.
     func skip() {
+        if engine.state.isOpenResting { endOpenRest(); return }
         let events = engine.skip(now: Date())
         offerUndo("Skipped")
         afterChange(events: events)
+    }
+
+    /// An unplanned rest with no set length (see `SessionEngine.startOpenRest`).
+    func startOpenRest() {
+        afterChange(events: engine.startOpenRest(now: Date()), playCue: false)
+    }
+
+    func endOpenRest() {
+        afterChange(events: engine.endOpenRest(now: Date()), playCue: false)
     }
 
     func skipBlock() {
@@ -219,6 +230,13 @@ final class SessionController: ObservableObject {
 
     func updateReps(exerciseIndex: Int, reps: Int?, repsMax: Int?) {
         engine.updateExercise(at: exerciseIndex) { $0.targetReps = reps; $0.targetRepsMax = repsMax }
+        onExerciseAdjusted(engine.exercises[exerciseIndex])
+        afterChange(events: [], playCue: false)
+    }
+
+    /// Show or hide the count-up clock for a rep-based exercise.
+    func setShowsSetTimer(_ shows: Bool, exerciseIndex: Int) {
+        engine.updateExercise(at: exerciseIndex) { $0.showsSetTimer = shows }
         onExerciseAdjusted(engine.exercises[exerciseIndex])
         afterChange(events: [], playCue: false)
     }
@@ -311,7 +329,7 @@ final class SessionController: ObservableObject {
 
     private func sendSync() {
         #if canImport(WatchConnectivity)
-        let sync = SessionSync(workoutID: workoutID, revision: revision, engine: engine)
+        let sync = SessionSync(workoutID: workoutID, revision: revision, engine: engine, kind: kind)
         WatchConnectivityManager.shared.sendWorkoutCommand(.sync(sync))
         #endif
     }
@@ -322,41 +340,26 @@ final class SessionController: ObservableObject {
     // rep-based set), so a locked phone still chimes for each rest and timed set — the old code
     // only ever scheduled the one in progress.
 
-    nonisolated static let notificationPrefix = "exercisePhaseEnd"
+    nonisolated static let notificationPrefix = SessionAlert.identifierPrefix
+    private var scheduledAlertIDs: [String] = []
 
     private func scheduleNotifications() {
         #if canImport(UserNotifications)
         cancelNotifications()
-        guard !engine.state.isPaused else { return }
-        let center = UNUserNotificationCenter.current()
         let reference = Date()
-        var projection = engine
-        for i in 0..<24 {
-            guard let step = projection.currentStep,
-                  let fire = projection.nextEventDate, fire > reference else { break }
-            projection.tick(now: fire)
-            let content = UNMutableNotificationContent()
-            if step.isRest {
-                content.title = kind.restCompleteNotificationTitle
-                if let next = projection.currentStep, next.kind == .work {
-                    content.body = "Up next: \(projection.displayName(ofExercise: next.exerciseIndex, kind: kind))"
-                }
-            } else {
-                content.title = kind.activeCompleteNotificationTitle
-                content.body = projection.state.isFinished ? kind.recapCompletedTitle : projection.phaseLabel(kind: kind).capitalized
-            }
-            content.sound = .default
-            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: fire.timeIntervalSince(reference), repeats: false)
-            center.add(UNNotificationRequest(identifier: "\(Self.notificationPrefix)-\(i)", content: content, trigger: trigger))
-            if projection.state.isFinished { break }
+        for alert in engine.upcomingAlerts(kind: kind, after: reference) {
+            scheduledAlertIDs.append(alert.identifier)
+            UNUserNotificationCenter.current().add(alert.request(from: reference))
         }
         #endif
     }
 
     private func cancelNotifications() {
         #if canImport(UserNotifications)
-        let ids = (0..<24).map { "\(Self.notificationPrefix)-\($0)" } + [Self.notificationPrefix]
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ids)
+        // The numbered ones cover alerts left by a session the app was quit in the middle of.
+        let leftovers = (0..<max(24, engine.plan.steps.count)).map { "\(Self.notificationPrefix)-\($0)" }
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: Array(Set(scheduledAlertIDs + leftovers)))
+        scheduledAlertIDs = []
         #endif
     }
 
@@ -400,6 +403,10 @@ final class SessionController: ObservableObject {
             completeSet()
         case .skipPhase:
             skip()
+        case .startRest:
+            startOpenRest()
+        case .endRest:
+            endOpenRest()
         case .undo:
             undo()
         case .healthData(let heartRate, let activeCalories, let zone):

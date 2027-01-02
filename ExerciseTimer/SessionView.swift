@@ -31,6 +31,7 @@ struct SessionView: View {
     @State private var editingWeightFor: Int?
     @State private var editingRepsFor: Int?
     @State private var swappingExercise: Int?
+    @State private var historyFor: Int?
     @State private var showPlan = false
     @State private var showEndConfirmation = false
     /// Reps the person is about to log for a rep-based set; reset to the target on each new set.
@@ -139,6 +140,15 @@ struct SessionView: View {
                 controller.swapExercise(at: item.id, toName: name, catalogID: catalogID)
             }
         }
+        .sheet(item: $historyFor.asIdentifiable) { item in
+            NavigationStack {
+                ExerciseHistoryView(name: engine.exercises[item.id].name)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) { Button("Done") { historyFor = nil } }
+                    }
+            }
+            .macSheetSize(minWidth: 520, minHeight: 640)
+        }
         .sheet(isPresented: $showPlan) {
             NavigationStack {
                 WorkoutOverviewView(kind: kind, exercises: engine.exercises, engine: engine)
@@ -198,7 +208,7 @@ struct SessionView: View {
     /// countdown or the exercise) fills the half above the fold, and everything you tap is below it.
     private func foldedSessionContent(in size: CGSize, fold: CGRect) -> some View {
         let hasVideo = videoURL != nil
-        let isTimed = engine.phaseStyle() != .manualWork
+        let isTimed = [.timedWork, .rest].contains(engine.phaseStyle())
         return VStack(spacing: 0) {
             Group {
                 if hasVideo {
@@ -309,7 +319,7 @@ struct SessionView: View {
 
     @ViewBuilder
     private var lastSetLogSection: some View {
-        if engine.currentStep?.isRest == true, kind == .workout, let last = engine.lastRecord,
+        if engine.currentStep?.isRest == true || engine.state.isOpenResting, kind == .workout, let last = engine.lastRecord,
            !last.skipped, last.reps != nil || last.weight != nil {
             LastSetLogCard(record: last) { reps, weight in
                 controller.amendLastRecord(reps: reps, weight: weight)
@@ -398,9 +408,20 @@ struct SessionView: View {
                     .font(.title3)
 
                     if let last = controller.lastPerformance(forExercise: index), !last.summary.isEmpty {
-                        Text("Last time: \(last.summary)")
+                        Button { historyFor = index } label: {
+                            HStack(spacing: 4) {
+                                Text("Last time: \(last.summary)")
+                                Image(systemName: "chevron.right").font(.caption2.bold())
+                            }
                             .font(.footnote)
                             .foregroundStyle(.secondary)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Shows your history for this exercise")
+#if DEBUG
+                        .captureID("session.lastTime")
+#endif
                     }
                     if let hint = controller.progressionHint(forExercise: index) {
                         Label(hint.message, systemImage: "chart.line.uptrend.xyaxis")
@@ -449,7 +470,7 @@ struct SessionView: View {
     @ViewBuilder
     private func phaseCard(ringDiameter: CGFloat = 220) -> some View {
         let style = engine.phaseStyle()
-        let tint: Color = style == .rest ? .orange : (style == .manualWork ? .blue : .green)
+        let tint: Color = [.rest, .openRest].contains(style) ? .orange : (style == .manualWork ? .blue : .green)
         VStack(spacing: 16) {
             Text(engine.phaseLabel(kind: kind))
                 .font(.headline)
@@ -468,7 +489,27 @@ struct SessionView: View {
                         .captureID("session.countdown")
 #endif
                 }
+            case .openRest:
+                if videoURL == nil {
+                    CountUpClock(elapsed: engine.openRestElapsed(at: controller.now) ?? 0, tint: tint)
+#if DEBUG
+                        .captureID("session.openRest")
+#endif
+                }
+                GlassActionButton(tint: .orange, action: controller.endOpenRest) {
+                    Text(kind.endOpenRestLabel).font(.headline)
+                }
+#if DEBUG
+                .captureID("session.endRest")
+#endif
             case .manualWork:
+                // With a video, the clock is on the video instead.
+                if videoURL == nil, let elapsed = engine.setTimerElapsed(at: controller.now) {
+                    CountUpClock(elapsed: elapsed, tint: tint)
+#if DEBUG
+                        .captureID("session.setTimer")
+#endif
+                }
                 if kind == .workout, let exercise = engine.currentExercise, !exercise.isTimeBased {
                     // Starts at the target; AMRAP starts blank and only logs a count if you set one.
                     Stepper(value: Binding(get: { pendingReps ?? 0 }, set: { pendingReps = max(0, $0) }), in: 0...999) {
@@ -491,6 +532,18 @@ struct SessionView: View {
                 }
 #if DEBUG
                 .captureID("session.repsComplete")
+#endif
+                Button(action: controller.startOpenRest) {
+                    Label(kind.startOpenRestLabel, systemImage: kind.recapRestIcon)
+                        .font(.subheadline.bold())
+                        .foregroundStyle(.orange)
+                        .padding(.vertical, 6)
+                        .padding(.horizontal, 12)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+#if DEBUG
+                .captureID("session.startRest")
 #endif
             case .finished:
                 EmptyView()
@@ -566,6 +619,21 @@ struct SessionView: View {
             .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .accessibilityElement(children: .combine)
             .accessibilityLabel("\(SessionFormat.time(remaining)) remaining")
+        case .openRest:
+            let elapsed = SessionFormat.elapsed(engine.openRestElapsed(at: controller.now) ?? 0)
+            VStack(alignment: .trailing, spacing: 0) {
+                Text("REST")
+                    .font(.caption2.bold())
+                    .foregroundStyle(.orange)
+                Text(elapsed)
+                    .font(.system(size: 40, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(.white)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .accessibilityElement(children: .combine)
         case .manualWork:
             if let exercise = engine.currentExercise {
                 VStack(alignment: .trailing, spacing: 0) {
@@ -575,6 +643,12 @@ struct SessionView: View {
                     Text(exercise.isTimeBased ? "GO" : SessionFormat.reps(exercise.targetReps, max: exercise.targetRepsMax))
                         .font(.system(size: 28, weight: .bold, design: .rounded))
                         .foregroundStyle(.white)
+                    if let elapsed = engine.setTimerElapsed(at: controller.now) {
+                        Text(SessionFormat.elapsed(elapsed))
+                            .font(.system(size: 22, weight: .semibold, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(.white)
+                    }
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
@@ -647,39 +721,16 @@ struct SessionView: View {
     }
 
     private var moreMenu: some View {
-        Menu {
-            if let step = engine.currentStep {
-                let isSuperset = engine.plan.blocks[step.block].isSuperset
-                Button { controller.addSet() } label: {
-                    Label(isSuperset ? "Add Round" : "Add \(kind.setUnitSingular)", systemImage: "plus.circle")
-                }
-                Button { controller.skipBlock() } label: {
-                    Label(isSuperset ? "Skip Rest of \(kind.supersetActionLabel)" : "Skip Rest of \(kind.itemName)",
-                          systemImage: "forward.frame")
-                }
-                if let index = engine.headlineExerciseIndex() {
-                    Button { swappingExercise = index } label: {
-                        Label("Swap \(kind.itemName)…", systemImage: "arrow.triangle.swap")
-                    }
-                }
-            }
-            if engine.canUndo {
-                Button { controller.undo() } label: { Label("Undo", systemImage: "arrow.uturn.backward") }
-            }
-            Divider()
-            Button { showPlan = true } label: { Label("Workout Plan", systemImage: "list.bullet.rectangle") }
 #if canImport(UIKit)
-            Toggle(isOn: $keepScreenAwake) { Label("Keep Screen Awake", systemImage: "bolt") }
-            Toggle(isOn: $enableBackgroundAudio) { Label("Background Audio", systemImage: "speaker.wave.2") }
+        SessionMoreMenu(kind: kind, engine: engine, controller: controller,
+                        swappingExercise: $swappingExercise, historyFor: $historyFor, showPlan: $showPlan,
+                        keepScreenAwake: $keepScreenAwake, enableBackgroundAudio: $enableBackgroundAudio)
+            .equatable()
+#else
+        SessionMoreMenu(kind: kind, engine: engine, controller: controller,
+                        swappingExercise: $swappingExercise, historyFor: $historyFor, showPlan: $showPlan)
+            .equatable()
 #endif
-        } label: {
-            Image(systemName: "ellipsis")
-                .font(.headline)
-                .frame(maxWidth: 56)
-                .padding(.vertical, 12)
-                .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        }
-        .accessibilityLabel("More")
     }
 
     @ViewBuilder
@@ -709,6 +760,89 @@ struct SessionView: View {
 }
 
 // MARK: - Components
+
+/// The session screen's ••• menu. A view of its own that only redraws when something it shows has
+/// changed: the session redraws five times a second for its clocks, and an open menu rebuilt that
+/// often drops taps.
+struct SessionMoreMenu: View, Equatable {
+    let kind: SessionKind
+    let engine: SessionEngine
+    /// For actions only. Not observed, so its clock doesn't redraw the menu.
+    let controller: SessionController
+    @Binding var swappingExercise: Int?
+    @Binding var historyFor: Int?
+    @Binding var showPlan: Bool
+#if canImport(UIKit)
+    @Binding var keepScreenAwake: Bool
+    @Binding var enableBackgroundAudio: Bool
+#endif
+
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        MainActor.assumeIsolated {
+#if canImport(UIKit)
+            guard lhs.keepScreenAwake == rhs.keepScreenAwake,
+                  lhs.enableBackgroundAudio == rhs.enableBackgroundAudio else { return false }
+#endif
+            return lhs.kind == rhs.kind && lhs.engine == rhs.engine
+        }
+    }
+
+    var body: some View {
+        Menu {
+            if let step = engine.currentStep {
+                let isSuperset = engine.plan.blocks[step.block].isSuperset
+                if engine.state.isOpenResting {
+                    Button { controller.endOpenRest() } label: {
+                        Label(kind.endOpenRestLabel, systemImage: "play.circle")
+                    }
+                } else {
+                    Button { controller.startOpenRest() } label: {
+                        Label(step.isRest ? kind.keepRestingLabel : kind.startOpenRestLabel, systemImage: kind.recapRestIcon)
+                    }
+                }
+                Button { controller.addSet() } label: {
+                    Label(isSuperset ? "Add Round" : "Add \(kind.setUnitSingular)", systemImage: "plus.circle")
+                }
+                Button { controller.skipBlock() } label: {
+                    Label(isSuperset ? "Skip Rest of \(kind.supersetActionLabel)" : "Skip Rest of \(kind.itemName)",
+                          systemImage: "forward.frame")
+                }
+                if let index = engine.headlineExerciseIndex() {
+                    Button { swappingExercise = index } label: {
+                        Label("Swap \(kind.itemName)…", systemImage: "arrow.triangle.swap")
+                    }
+                    if !engine.exercises[index].isTimeBased {
+                        Toggle(isOn: Binding(get: { engine.exercises[index].showsSetTimer },
+                                             set: { controller.setShowsSetTimer($0, exerciseIndex: index) })) {
+                            Label("Count-Up Timer", systemImage: "stopwatch")
+                        }
+                    }
+                    if kind == .workout, controller.lastPerformance(forExercise: index) != nil {
+                        Button { historyFor = index } label: {
+                            Label("Exercise History", systemImage: "chart.line.uptrend.xyaxis")
+                        }
+                    }
+                }
+            }
+            if engine.canUndo {
+                Button { controller.undo() } label: { Label("Undo", systemImage: "arrow.uturn.backward") }
+            }
+            Divider()
+            Button { showPlan = true } label: { Label("Workout Plan", systemImage: "list.bullet.rectangle") }
+#if canImport(UIKit)
+            Toggle(isOn: $keepScreenAwake) { Label("Keep Screen Awake", systemImage: "bolt") }
+            Toggle(isOn: $enableBackgroundAudio) { Label("Background Audio", systemImage: "speaker.wave.2") }
+#endif
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.headline)
+                .frame(maxWidth: 56)
+                .padding(.vertical, 12)
+                .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+        .accessibilityLabel("More")
+    }
+}
 
 /// One segment per block (exercise or superset): done, in progress (partially filled), upcoming.
 /// Widths are proportional to each block's length, computed explicitly — `layoutPriority` on
@@ -766,6 +900,24 @@ struct CountdownRing: View {
     }
 }
 
+/// A clock that counts up: a rep-based set's timer, or an untimed rest.
+struct CountUpClock: View {
+    let elapsed: TimeInterval
+    let tint: Color
+
+    var body: some View {
+        Label {
+            Text(SessionFormat.elapsed(elapsed))
+                .font(.system(size: 48, weight: .bold, design: .rounded))
+                .monospacedDigit()
+        } icon: {
+            Image(systemName: "stopwatch").font(.title2).foregroundStyle(tint)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(SessionFormat.elapsed(elapsed)) elapsed")
+    }
+}
+
 /// The sets of one exercise in this session: logged ones with their reps/weight, the current
 /// one highlighted, and the ones still to come.
 struct SetTracker: View {
@@ -819,7 +971,12 @@ struct SetTracker: View {
 
     private func recordText(_ r: SetRecord) -> String {
         var parts: [String] = []
-        if let reps = r.reps { parts.append("\(reps) reps") } else { parts.append(SessionFormat.time(r.activeDuration)) }
+        if let reps = r.reps {
+            parts.append("\(reps) reps")
+            if engine.exercises[exerciseIndex].showsSetTimer { parts.append(SessionFormat.elapsed(r.activeDuration)) }
+        } else {
+            parts.append(SessionFormat.time(r.activeDuration))
+        }
         parts.append(SessionFormat.weight(r.weight, unit: r.weightUnit))
         return parts.joined(separator: " · ")
     }

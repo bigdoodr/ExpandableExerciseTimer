@@ -343,6 +343,48 @@ struct OnboardingView: View {
             ),
         ])
 
+        // Tagged 122, the first Xcode Cloud build after 121 (Dec 30), the branch build that had these
+        // features but no slides, so internal testers see them too.
+        #if os(macOS)
+        let click = "click"
+        #else
+        let click = "tap"
+        #endif
+        let setTimerRelease = AppRelease(version: [3, 1], build: 122)
+        items.append(contentsOf: [
+            WhatsNewItem(
+                introducedIn: setTimerRelease,
+                step: OnboardingStep(
+                    symbol: "stopwatch.fill",
+                    color: .purple,
+                    title: "Set Timer & Untimed Rest",
+                    description: "Turn on Count-Up Timer for a rep-based exercise to see how long each set takes. Need a breather? Choose Start Rest at any point and rest as long as you like. Your set waits, and End Rest picks up where you left off."
+                )
+            ),
+            WhatsNewItem(
+                introducedIn: setTimerRelease,
+                step: OnboardingStep(
+                    symbol: "chart.xyaxis.line",
+                    color: .blue,
+                    title: "Exercise History",
+                    description: "See how one exercise has gone over time, with a chart and every set you've logged. During a workout, \(click) Last time, or open an exercise in the Library and choose Your History."
+                )
+            ),
+        ])
+        #if os(iOS)
+        items.append(
+            WhatsNewItem(
+                introducedIn: setTimerRelease,
+                step: OnboardingStep(
+                    symbol: "applewatch",
+                    color: .green,
+                    title: "Touch Lock on Apple Watch",
+                    description: "Training in gloves or wraps? Scroll down on the Watch workout screen and tap Lock. The screen stops scrolling, and its buttons need a press and hold. It stays locked for later workouts until you unlock it."
+                )
+            )
+        )
+        #endif
+
         return items.sorted { $0.introducedIn < $1.introducedIn }
     }
 

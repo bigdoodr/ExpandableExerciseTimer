@@ -30,6 +30,10 @@ struct WatchWorkoutView: View {
     /// newer workout has started by the time it arrives.
     @State private var currentWorkoutID: UUID = UUID()
 
+    /// Touch Lock: a screen that doesn't scroll and only answers to press-and-hold, for training in
+    /// gloves or wraps. Stays on from one workout to the next until it's turned off.
+    @AppStorage("watchTouchLock") private var touchLocked = false
+
     /// Recaps older than this are dismissed when the app is (re)opened
     private static let recapStaleInterval: TimeInterval = 5 * 60
 
@@ -72,6 +76,9 @@ struct WatchWorkoutView: View {
                case .start = cmd {
                 handleCommand(cmd)
             }
+            // Catch up on a session that began, changed or ended while the app was asleep.
+            handleCommand(connectivity.parkedSync)
+            if engine.isWorkoutRunning, engine.kind == .timer { WatchTimerAlerts.shared.requestPermission() }
         }
         #if DEBUG
         .task { loadScreenshotScene() }
@@ -108,7 +115,7 @@ struct WatchWorkoutView: View {
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             } else {
-                Text("Start a timer\non your iPhone")
+                Text(connectivity.receivedSessionKind == .timer ? "Waiting for the timer\non your iPhone…" : "Start a timer\non your iPhone")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -128,6 +135,153 @@ struct WatchWorkoutView: View {
     // MARK: - Active Workout View
     
     private var activeWorkoutView: some View {
+        Group {
+            if touchLocked && !engine.isCompleted {
+                lockedWorkoutView
+            } else {
+                scrollingWorkoutView
+            }
+        }
+        .onReceive(timer) { _ in
+            #if DEBUG
+            if engine.frozenNow != nil { return }   // screenshot mode: hold still
+            #endif
+            engine.tickTimer()
+            sessionElapsed = Date().timeIntervalSince(workoutStartDate)
+            // Push health data to iPhone on every tick (throttled inside forwardHealthDataIfNeeded)
+            // This ensures iPhone stays in sync even when HealthKit doesn't deliver new samples.
+            healthKit.forwardHealthDataIfNeeded()
+            // Accumulate heart rate readings for average calculation in recap.
+            if healthKit.isWorkoutActive,
+               Date().timeIntervalSince(lastHealthDataSend) >= 2.0 {
+                let hr = healthKit.heartRate
+                if hr > 0 {
+                    heartRateReadings.append(hr)
+                }
+                lastHealthDataSend = Date()
+            }
+        }
+    }
+
+    // MARK: Touch Lock
+
+    /// Only what you need mid-set, sized to fit without scrolling. watchOS keeps its own swipes
+    /// (notifications, Control Center), which an app can't turn off.
+    private var lockedWorkoutView: some View {
+        // 40 mm and smaller.
+        let isSmall = WKInterfaceDevice.current().screenBounds.height < 200
+        return VStack(spacing: isSmall ? 2 : 4) {
+            // Leading, and short of the trailing edge, to stay clear of the system clock.
+            Text(engine.currentExerciseName)
+                .font(.headline)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.trailing, 52)
+            // Heart rate gives way first when there isn't room.
+            ViewThatFits(in: .horizontal) {
+                lockedDetails(showsHeartRate: true)
+                lockedDetails(showsHeartRate: false)
+            }
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Spacer(minLength: 0)
+            if engine.isPaused {
+                Text("PAUSED").font(.caption.bold()).foregroundStyle(.yellow)
+            } else {
+                Text(phaseTitle).font(.caption.bold()).foregroundStyle(phaseTint)
+            }
+            if let clock = phaseClock {
+                Text(clock)
+                    .font(.system(size: isSmall ? 28 : 36, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+            }
+            Spacer(minLength: 0)
+
+            switch engine.phaseStyle {
+            case .manualWork: repsCompleteButton
+            case .openRest: endRestButton
+            case .rest:
+                HoldToConfirmButton(title: "Skip \(engine.kind == .workout ? "Rest" : "Break")", tint: .orange) { skipPhase() }
+            case .timedWork, .finished: EmptyView()
+            }
+            HoldToConfirmButton(title: "Unlock", tint: .gray, isCompact: true) {
+                WKInterfaceDevice.current().play(.click)
+                touchLocked = false
+            }
+        }
+        .padding(.horizontal, 8)
+        .environment(\.watchHoldButtonPadding, 8)
+    }
+
+    private func lockedDetails(showsHeartRate: Bool) -> some View {
+        HStack(spacing: 6) {
+            Text(engine.progressLabel)
+            if let exercise = engine.currentExercise, !exercise.isTimeBased, engine.kind == .workout {
+                Text(SessionFormat.reps(exercise.targetReps, max: exercise.targetRepsMax)).foregroundStyle(.purple)
+            }
+            if showsHeartRate, healthKit.isWorkoutActive, healthKit.heartRate > 0 {
+                Label("\(Int(healthKit.heartRate))", systemImage: "heart.fill")
+                    .labelStyle(.titleAndIcon)
+                    .foregroundStyle(.red)
+            }
+        }
+    }
+
+    private var phaseTitle: String {
+        switch engine.phaseStyle {
+        case .timedWork: return engine.kind.activePhaseLabel
+        case .manualWork: return engine.kind.watchManualPhaseLabel
+        case .rest, .openRest: return engine.kind.restPhaseLabel
+        case .finished: return ""
+        }
+    }
+
+    private var phaseTint: Color {
+        switch engine.phaseStyle {
+        case .timedWork, .finished: return .green
+        case .manualWork: return .blue
+        case .rest, .openRest: return .orange
+        }
+    }
+
+    /// The countdown, or the count-up of an untimed rest or a rep-based set that shows one.
+    private var phaseClock: String? {
+        switch engine.phaseStyle {
+        case .timedWork, .rest: return engine.formatTime(engine.timeRemaining)
+        case .openRest: return SessionFormat.elapsed(engine.openRestElapsed)
+        case .manualWork: return engine.setTimerElapsed.map { SessionFormat.elapsed($0) }
+        case .finished: return nil
+        }
+    }
+
+    // Press-and-hold rather than tap: a wrist-wrap glove (or a sleeve) brushing the screen
+    // produces brief touches that would otherwise advance the workout.
+    private var repsCompleteButton: some View {
+        HoldToConfirmButton(title: engine.kind.watchManualButtonLabel, tint: .blue) {
+            WKInterfaceDevice.current().play(.success)
+            connectivity.sendWorkoutCommand(.repsComplete)
+        }
+    }
+
+    private var endRestButton: some View {
+        HoldToConfirmButton(title: engine.kind.endOpenRestLabel, tint: .orange) {
+            WKInterfaceDevice.current().play(.success)
+            connectivity.sendWorkoutCommand(.endRest)
+        }
+    }
+
+    /// Mirrors the iPhone's own Skip button; the iPhone remains the timer authority and sends the
+    /// resulting state back to the watch.
+    private func skipPhase() {
+        WKInterfaceDevice.current().play(.click)
+        connectivity.sendWorkoutCommand(.skipPhase)
+    }
+
+    private var scrollingWorkoutView: some View {
         ScrollView {
             VStack(spacing: 8) {
                 // Session elapsed time
@@ -151,7 +305,7 @@ struct WatchWorkoutView: View {
                     .foregroundStyle(.secondary)
                 
                 // Reps and weight share one line (e.g. "8–10 reps @ 50 LB"), matching the phone.
-                if let currentEx = engine.currentExercise {
+                if engine.kind == .workout, let currentEx = engine.currentExercise {
                     HStack(spacing: 4) {
                         if !currentEx.isTimeBased {
                             // No target reps means as many reps as possible.
@@ -177,34 +331,18 @@ struct WatchWorkoutView: View {
                     Text("Complete!")
                         .font(.title3)
                         .bold()
-                } else if engine.isResting {
-                    Text(engine.kind.restPhaseLabel)
-                        .font(.title3)
-                        .bold()
-                        .foregroundStyle(.orange)
-                    Text(engine.formatTime(engine.timeRemaining))
-                        .font(.system(size: 36, weight: .bold, design: .rounded))
-                        .monospacedDigit()
-                } else if engine.phaseStyle == .timedWork {
-                    Text(engine.kind.activePhaseLabel)
-                        .font(.title3)
-                        .bold()
-                        .foregroundStyle(.green)
-                    Text(engine.formatTime(engine.timeRemaining))
-                        .font(.system(size: 36, weight: .bold, design: .rounded))
-                        .monospacedDigit()
                 } else {
-                    Text(engine.kind.watchManualPhaseLabel)
+                    Text(phaseTitle)
                         .font(.title3)
                         .bold()
-                        .foregroundStyle(.blue)
-                    
-                    // Press-and-hold rather than tap: a wrist-wrap glove (or a sleeve) brushing the
-                    // screen produces brief touches that would otherwise advance the workout.
-                    HoldToConfirmButton(title: engine.kind.watchManualButtonLabel, tint: .blue) {
-                        WKInterfaceDevice.current().play(.success)
-                        connectivity.sendWorkoutCommand(.repsComplete)
+                        .foregroundStyle(phaseTint)
+                    if let clock = phaseClock {
+                        Text(clock)
+                            .font(.system(size: 36, weight: .bold, design: .rounded))
+                            .monospacedDigit()
                     }
+                    if engine.phaseStyle == .manualWork { repsCompleteButton }
+                    if engine.phaseStyle == .openRest { endRestButton }
                 }
                 
                 // Timed Superset budget, same wording as the phone.
@@ -345,12 +483,7 @@ struct WatchWorkoutView: View {
                         .tint(.orange)
                         .frame(maxWidth: .infinity)
 
-                        // Skip current phase — mirrors the iPhone's own Skip button; iPhone remains
-                        // the timer authority and sends the resulting state back to the watch.
-                        Button(action: {
-                            WKInterfaceDevice.current().play(.click)
-                            connectivity.sendWorkoutCommand(.skipPhase)
-                        }) {
+                        Button(action: skipPhase) {
                             VStack(spacing: 2) {
                                 Image(systemName: "forward.fill")
                                     .font(.title3)
@@ -375,6 +508,43 @@ struct WatchWorkoutView: View {
                         .tint(.red)
                         .frame(maxWidth: .infinity)
                     }
+
+                    HStack(spacing: 0) {
+                        // An untimed rest. While one is on, its End button sits under the clock.
+                        if engine.phaseStyle != .openRest {
+                            Button(action: {
+                                WKInterfaceDevice.current().play(.click)
+                                connectivity.sendWorkoutCommand(.startRest)
+                            }) {
+                                VStack(spacing: 2) {
+                                    Image(systemName: engine.kind.recapRestIcon)
+                                        .font(.title3)
+                                    Text(engine.kind == .workout ? "Rest" : "Break")
+                                        .font(.caption2)
+                                }
+                            }
+                            .buttonStyle(.glass)
+                            .tint(.orange)
+                            .frame(maxWidth: .infinity)
+                            .accessibilityLabel(engine.isResting ? engine.kind.keepRestingLabel : engine.kind.startOpenRestLabel)
+                        }
+
+                        Button(action: {
+                            WKInterfaceDevice.current().play(.click)
+                            touchLocked = true
+                        }) {
+                            VStack(spacing: 2) {
+                                Image(systemName: "lock.fill")
+                                    .font(.title3)
+                                Text("Lock")
+                                    .font(.caption2)
+                            }
+                        }
+                        .buttonStyle(.glass)
+                        .frame(maxWidth: .infinity)
+                        .accessibilityLabel("Touch Lock")
+                        .accessibilityHint("Stops the screen scrolling. Buttons need a press and hold.")
+                    }
                 }
                 
                 // Bottom padding to prevent Digital Crown overscroll from
@@ -385,25 +555,6 @@ struct WatchWorkoutView: View {
             .padding()
         }
         .screenshotScroll()
-        .onReceive(timer) { _ in
-            #if DEBUG
-            if engine.frozenNow != nil { return }   // screenshot mode: hold still
-            #endif
-            engine.tickTimer()
-            sessionElapsed = Date().timeIntervalSince(workoutStartDate)
-            // Push health data to iPhone on every tick (throttled inside forwardHealthDataIfNeeded)
-            // This ensures iPhone stays in sync even when HealthKit doesn't deliver new samples.
-            healthKit.forwardHealthDataIfNeeded()
-            // Accumulate heart rate readings for average calculation in recap.
-            if healthKit.isWorkoutActive,
-               Date().timeIntervalSince(lastHealthDataSend) >= 2.0 {
-                let hr = healthKit.heartRate
-                if hr > 0 {
-                    heartRateReadings.append(hr)
-                }
-                lastHealthDataSend = Date()
-            }
-        }
     }
 
     // MARK: - Recap View
@@ -583,6 +734,7 @@ struct WatchWorkoutView: View {
         workoutStartDate = Date()
         sessionElapsed = 0
         
+        if !hkEnabled { beginWithoutHealth() }
         if hkEnabled {
             Task {
                 await healthKit.requestAuthorization()
@@ -596,9 +748,19 @@ struct WatchWorkoutView: View {
         }
     }
     
+    /// A session with no Health tracking, such as any plain timer: no workout session, and nothing
+    /// from the last workout left to show up in its recap.
+    private func beginWithoutHealth() {
+        healthKit.discardPreparedSession()
+        healthKit.clearLastWorkout()
+        heartRateReadings = []
+        if engine.kind == .timer, scenePhase == .active { WatchTimerAlerts.shared.requestPermission() }
+    }
+
     private func endWorkoutWithRecap(completedNaturally: Bool) {
         recapData = makeRecap(completedNaturally: completedNaturally)
         engine.stopWorkout()
+        WatchTimerAlerts.shared.cancel()
         connectivity.sendWorkoutCommand(.stop)
         Task {
             await healthKit.endWorkout()
@@ -637,6 +799,7 @@ struct WatchWorkoutView: View {
         healthKit.currentHRZoneIndex = 2
         healthKit.isWorkoutActive = true
         workoutStartDate = frozen.engine.state.startedAt
+        touchLocked = ProcessInfo.processInfo.arguments.contains("-screenshotTouchLock")
         sessionElapsed = frozen.now.timeIntervalSince(workoutStartDate)
         if frozen.engine.state.isFinished {
             let recap = frozen.engine.recap(now: frozen.now)
@@ -679,6 +842,7 @@ struct WatchWorkoutView: View {
             workoutStartDate = Date()
             sessionElapsed = 0
             
+            if !hkEnabled { beginWithoutHealth() }
             if hkEnabled {
                 Task {
                     await healthKit.requestAuthorization()
@@ -694,7 +858,7 @@ struct WatchWorkoutView: View {
         case .sync(let sync):
             // Already ended here (e.g. End was pressed on the watch): the iPhone's final state is old news.
             if showRecap && sync.workoutID == currentWorkoutID { break }
-            let wasRunning = engine.isWorkoutRunning
+            let previous = engine.isWorkoutRunning ? engine.workoutID : nil
             if engine.apply(sync) {
                 // The iPhone finished (or ended) the workout. Show the recap right away so the
                 // `.stop` that follows is recognised as already handled.
@@ -708,10 +872,12 @@ struct WatchWorkoutView: View {
                         connectivity.sendWorkoutCommand(.zoneSummary(zones: zones, workoutID: currentWorkoutID))
                     }
                 }
-            } else if !wasRunning && engine.isWorkoutRunning {
+            } else if engine.isWorkoutRunning, engine.workoutID == sync.workoutID, previous != sync.workoutID {
                 // Adopted a live session whose .start we missed (watch app opened late).
                 showRecap = false
                 recapData = nil
+                heartRateReadings = []
+                if engine.kind == .timer { beginWithoutHealth() }
                 currentWorkoutID = sync.workoutID
                 workoutStartDate = sync.state.startedAt
             }
@@ -738,12 +904,15 @@ struct WatchWorkoutView: View {
             recapCreatedAt = Date()
             showRecap = true
 
-        case .wake:
+        case .wake(let kind):
             // iPhone is initiating a new workout — clear any leftover recap
             if showRecap, !engine.isWorkoutRunning {
                 dismissRecap()
             }
-            if connectivity.receivedHealthKitEnabled {
+            if kind == .timer {
+                // Not a workout, so no workout session: having one is what turns on the Fitness Focus.
+                healthKit.discardPreparedSession()
+            } else if connectivity.receivedHealthKitEnabled {
                 // Only prepare the session here so watchOS surfaces the app on wrist raise.
                 // Don't request HealthKit authorization yet — .wake fires before the app is
                 // actually foregrounded, so the system can't present the permission sheet and
@@ -756,7 +925,7 @@ struct WatchWorkoutView: View {
                 }
             }
 
-        case .healthData, .repsComplete, .skipPhase, .zoneSummary, .undo:
+        case .healthData, .repsComplete, .skipPhase, .startRest, .endRest, .zoneSummary, .undo:
             break
         }
     }
@@ -794,6 +963,11 @@ private struct ScreenshotScrollModifier: ViewModifier {
 
 // MARK: - Hold To Confirm
 
+private extension EnvironmentValues {
+    /// Shorter hold buttons on the Touch Lock screen, which has to fit a 40 mm watch.
+    @Entry var watchHoldButtonPadding: CGFloat = 12
+}
+
 /// A button that only fires after being pressed and held, with a fill showing progress. Guards
 /// against accidental activation (e.g. a wrist-wrap glove brushing the screen) — releasing early
 /// cancels and resets the fill.
@@ -801,16 +975,22 @@ private struct HoldToConfirmButton: View {
     let title: String
     let tint: Color
     var holdDuration: TimeInterval = 1.0
+    /// Small and only as wide as its text, to sit below a main button without competing with it.
+    var isCompact = false
+    @Environment(\.watchHoldButtonPadding) private var verticalPadding
     let action: () -> Void
 
     @State private var isHolding = false
 
     var body: some View {
         Text(isHolding ? "Keep holding…" : "Hold: \(title)")
-            .font(.caption)
-            .bold()
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 12)
+            .font(isCompact ? .caption2 : .caption)
+            .fontWeight(isCompact ? .regular : .bold)
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
+            .padding(.horizontal, isCompact ? 14 : 6)
+            .frame(maxWidth: isCompact ? nil : .infinity)
+            .padding(.vertical, isCompact ? 5 : verticalPadding)
             .background(alignment: .leading) {
                 // Fill grows left-to-right while held and snaps back on release.
                 GeometryReader { proxy in
