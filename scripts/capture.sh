@@ -57,7 +57,7 @@ DEVICES=(
   "ipad13|iPad Pro 13-inch (M5)|landscape|-|01 02 06 07 08 11 12 13|direct"
 )
 # Mac: window captures of these scenes (screencapture -l), window sized for 2880x1800 on a Retina display.
-MAC_SCENES="01 02 06 07 11 12 13"
+MAC_SCENES="01 02 03 06 07 08 11 12 13"
 # Expected pixel size per tag, checked after export (App Store Connect screenshot specifications).
 expect_for() {
   case "$1" in
